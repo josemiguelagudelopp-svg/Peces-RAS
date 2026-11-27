@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Maqueta 3D Sistema RAS Industrial — Recorrido 1ª Persona</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      overflow: hidden;
+      background: #cbd5e1;
+      color: #f8fafc;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      user-select: none;
+    }
+    canvas { display: block; width: 100vw; height: 100vh; cursor: grab; }
+    canvas:active { cursor: grabbing; }
+
+    #hud {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      background: rgba(15, 23, 42, 0.86);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      border-radius: 10px;
+      padding: 12px 14px;
+      max-width: 325px;
+      backdrop-filter: blur(8px);
+      z-index: 10;
+    }
+    #hud h1 { font-size: 15px; margin-bottom: 6px; color: #7dd3fc; }
+    #hud p { font-size: 12.5px; line-height: 1.45; color: #e2e8f0; margin-bottom: 8px; }
+    #hud .controls { font-size: 11.5px; line-height: 1.5; color: #cbd5e1; }
+    #hud button {
+      margin-top: 8px;
+      padding: 6px 10px;
+      border-radius: 6px;
+      border: 1px solid rgba(125, 211, 252, 0.45);
+      background: rgba(2, 132, 199, 0.45);
+      color: #f0f9ff;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    #hud button:hover { background: rgba(2, 132, 199, 0.72); }
+
+    #inspector {
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      width: 300px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(125, 211, 252, 0.4);
+      border-radius: 10px;
+      padding: 14px;
+      backdrop-filter: blur(8px);
+      display: none;
+      z-index: 10;
+    }
+    #inspector .tag {
+      display: inline-block;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.22);
+      color: #bae6fd;
+      margin-bottom: 6px;
+    }
+    #inspector h2 { font-size: 16px; margin-bottom: 6px; color: #ffffff; }
+    #inspector p { font-size: 12.5px; line-height: 1.45; color: #e2e8f0; margin-bottom: 10px; }
+    #inspector ul { list-style: none; font-size: 12px; color: #f1f5f9; }
+    #inspector li {
+      padding: 5px 0;
+      border-top: 1px solid rgba(255, 255, 255, 0.14);
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    #close-inspector {
+      margin-top: 10px;
+      width: 100%;
+      padding: 6px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      background: transparent;
+      color: #e2e8f0;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    #close-inspector:hover { background: rgba(255, 255, 255, 0.14); }
+  </style>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="hud">
+    <h1>Planta RAS Industrial — 1ª Persona</h1>
+    <p>Recorre los pasillos, sube a las pasarelas metálicas y haz clic en cada equipo para ver sus parámetros.</p>
+    <div class="controls">
+      <strong>WASD:</strong> Caminar · <strong>Shift:</strong> Correr<br/>
+      <strong>E / C:</strong> Subir / bajar altura de vista<br/>
+      <strong>Clic izquierdo + arrastrar:</strong> Girar (cursor libre)<br/>
+      <strong>Clic simple:</strong> Inspeccionar equipo
+    </div>
+    <button id="toggle-flow">Pausar / Reanudar flujo</button>
+  </div>
+
+  <aside id="inspector">
+    <span class="tag" id="insp-stage">Etapa RAS</span>
+    <h2 id="insp-title">Módulo</h2>
+    <p id="insp-desc"></p>
+    <ul id="insp-metrics"></ul>
+    <button id="close-inspector">Cerrar ficha</button>
+  </aside>
+
+  <script type="module">
+    import * as THREE from 'three';
+
+    // 1. Escena industrial iluminada, cámara 1ª persona y renderer optimizado
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xdbeafe);
+    scene.fog = new THREE.FogExp2(0xe2e8f0, 0.011);
+
+    const EYE_HEIGHT = 1.72;
+    const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 150);
+    camera.position.set(0, EYE_HEIGHT, 13.5);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    document.body.appendChild(renderer.domElement);
+
+    // 2. Iluminación industrial limpia y piso de concreto
+    scene.add(new THREE.HemisphereLight(0xf8fafc, 0x64748b, 1.15));
+
+    const dirLight = new THREE.DirectionalLight(0xffffff, 1.45);
+    dirLight.position.set(16, 24, 14);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.set(1024, 1024);
+    dirLight.shadow.camera.near = 2;
+    dirLight.shadow.camera.far = 65;
+    const d = 24;
+    dirLight.shadow.camera.left = -d;
+    dirLight.shadow.camera.right = d;
+    dirLight.shadow.camera.top = d;
+    dirLight.shadow.camera.bottom = -d;
+    scene.add(dirLight);
+
+    const concreteFloor = new THREE.Mesh(
+      new THREE.PlaneGeometry(80, 80),
+      new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.85, metalness: 0.08 })
+    );
+    concreteFloor.rotation.x = -Math.PI / 2;
+    concreteFloor.receiveShadow = true;
+    scene.add(concreteFloor);
+
+    // 3. Materiales compartidos de estilo industrial
+    const mats = {
+      concreteDark: new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.85, metalness: 0.1 }),
+      drainGrate: new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.45, metalness: 0.75 }),
+      steelGalv: new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.32, metalness: 0.82 }),
+      steelDark: new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.42, metalness: 0.7 }),
+      tankShell: new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.4, metalness: 0.45 }),
+      tankRim: new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.28, metalness: 0.65 }),
+      waterIndustrial: new THREE.MeshStandardMaterial({
+        color: 0x0ea5e9,
+        roughness: 0.14,
+        metalness: 0.1,
+        transparent: true,
+        opacity: 0.66
+      }),
+      bioShell: new THREE.MeshStandardMaterial({ color: 0x1e3a5f, roughness: 0.4, metalness: 0.55 }),
+      pumpBlue: new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.35, metalness: 0.5 }),
+      pipeEffluent: new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.38, metalness: 0.35 }),
+      pipeReturn: new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.35, metalness: 0.35 }),
+      pipeAir: new THREE.MeshStandardMaterial({ color: 0x0d9488, roughness: 0.35, metalness: 0.35 }),
+      particle: new THREE.MeshBasicMaterial({ color: 0xfef08a }),
+      fishDark: new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.35, metalness: 0.2 }),
+      fishSilver: new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.25, metalness: 0.4 }),
+      wallPanel: new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.75, metalness: 0.12 })
+    };
+
+    // Canaletas de drenaje en el piso de concreto
+    function addDrainChannel(x, z, length, width = 0.42, rotY = 0) {
+      const g = new THREE.Group();
+      g.position.set(x, 0.015, z);
+      g.rotation.y = rotY;
+
+      const base = new THREE.Mesh(new THREE.BoxGeometry(width, 0.02, length), mats.concreteDark);
+      base.receiveShadow = true;
+      g.add(base);
+
+      const barCount = Math.floor(length / 0.35);
+      const barGeo = new THREE.BoxGeometry(width * 0.86, 0.015, 0.07);
+      for (let i = 0; i < barCount; i++) {
+        const zPos = -length / 2 + 0.18 + i * 0.35;
+        const bar = new THREE.Mesh(barGeo, mats.drainGrate);
+        bar.position.set(0, 0.015, zPos);
+        bar.receiveShadow = true;
+        g.add(bar);
+      }
+      scene.add(g);
+    }
+
+    addDrainChannel(-1.2, 0, 24, 0.45, 0);
+    addDrainChannel(2.4, 0, 24, 0.45, 0);
+
+    // Estructura perimetral ligera de nave industrial (abierta en frente para no tapar la cámara inicial)
+    function buildIndustrialShell() {
+      const backWall = new THREE.Mesh(new THREE.BoxGeometry(36, 8.5, 0.35), mats.wallPanel);
+      backWall.position.set(0, 4.25, -16.5);
+      backWall.receiveShadow = true;
+      scene.add(backWall);
+
+      const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.35, 8.5, 34), mats.wallPanel);
+      leftWall.position.set(-18, 4.25, 0.5);
+      leftWall.receiveShadow = true;
+      scene.add(leftWall);
+
+      const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.35, 8.5, 34), mats.wallPanel);
+      rightWall.position.set(18, 4.25, 0.5);
+      rightWall.receiveShadow = true;
+      scene.add(rightWall);
+
+      // Columnas metálicas y vigas superiores
+      const colGeo = new THREE.BoxGeometry(0.32, 8.5, 0.32);
+      const beamGeo = new THREE.BoxGeometry(36.2, 0.35, 0.35);
+      for (const zPos of [-16.2, -8.5, -0.8, 6.9, 14.5]) {
+        const cL = new THREE.Mesh(colGeo, mats.steelGalv);
+        cL.position.set(-17.7, 4.25, zPos);
+        cL.castShadow = true;
+        scene.add(cL);
+
+        const cR = new THREE.Mesh(colGeo, mats.steelGalv);
+        cR.position.set(17.7, 4.25, zPos);
+        cR.castShadow = true;
+        scene.add(cR);
+
+        const beam = new THREE.Mesh(beamGeo, mats.steelGalv);
+        beam.position.set(0, 8.35, zPos);
+        scene.add(beam);
+      }
+    }
+    buildIndustrialShell();
+
+    // 4. Datos técnicos, selección, colisiones, pasarelas y peces
+    const moduleMeta = new Map();
+    const pickables = [];
+    const colliders = [];
+    const platforms = [];
+    const animatedFish = [];
+
+    function registerModule(group, meta, colliderRadius = 1.6) {
+      group.traverse((child) => {
+        if (child.isMesh) {
+          child.castShadow = true;
+          child.receiveShadow = true;
+          child.userData.moduleId = meta.id;
+          pickables.push(child);
+        }
+      });
+      moduleMeta.set(meta.id, meta);
+      colliders.push({ x: group.position.x, z: group.position.z, radius: colliderRadius });
+      scene.add(group);
+    }
+
+    // Pasarelas metálicas elevadas caminables
+    function addCatwalk(x, y, z, width, depth, rotY = 0) {
+      const g = new THREE.Group();
+      g.position.set(x, y, z);
+      g.rotation.y = rotY;
+
+      const deck = new THREE.Mesh(new THREE.BoxGeometry(width, 0.12, depth), mats.steelGalv);
+      deck.castShadow = true;
+      deck.receiveShadow = true;
+      g.add(deck);
+
+      // Patas de apoyo al suelo
+      const legH = y;
+      if (legH > 0.1) {
+        const legGeo = new THREE.BoxGeometry(0.12, legH, 0.12);
+        for (const lx of [-width * 0.44, width * 0.44]) {
+          for (const lz of [-depth * 0.42, depth * 0.42]) {
+            const leg = new THREE.Mesh(legGeo, mats.steelDark);
+            leg.position.set(lx, -legH / 2, lz);
+            leg.castShadow = true;
+            g.add(leg);
+          }
+        }
+      }
+
+      // Barandal lateral bajo para referencia visual sin bloquear paso
+      const railH = 0.78;
+      const topRail = new THREE.Mesh(new THREE.BoxGeometry(width, 0.05, 0.05), mats.steelGalv);
+      topRail.position.set(0, railH, -depth * 0.46);
+      g.add(topRail);
+
+      const midRail = new THREE.Mesh(new THREE.BoxGeometry(width, 0.04, 0.04), mats.steelGalv);
+      midRail.position.set(0, railH * 0.55, -depth * 0.46);
+      g.add(midRail);
+
+      scene.add(g);
+
+      const cos = Math.abs(Math.cos(rotY));
+      const sin = Math.abs(Math.sin(rotY));
+      platforms.push({
+        x,
+        z,
+        halfW: (width * cos + depth * sin) * 0.5,
+        halfD: (width * sin + depth * cos) * 0.5,
+        topY: y + 0.06
+      });
+    }
+
+    // Pasarela principal entre filas y pasarela de inspección frontal
+    addCatwalk(-1.2, 0.65, -1.5, 1.35, 13.5, 0);
+    addCatwalk(-6.8, 0.65, 6.2, 11.5, 1.25, 0);
+
+    function createFish(bodyMat, finMat, scale = 1) {
+      const fish = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.36, 10), bodyMat);
+      body.rotation.x = Math.PI / 2;
+      fish.add(body);
+
+      const tail = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.14, 6), finMat);
+      tail.rotation.x = -Math.PI / 2;
+      tail.position.z = -0.22;
+      fish.add(tail);
+
+      const dorsal = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.06, 0.12), finMat);
+      dorsal.position.set(0, 0.08, -0.02);
+      fish.add(dorsal);
+
+      fish.scale.setScalar(scale);
+      return fish;
+    }
+
+    // --- Estanques circulares industriales con unidad central superior ---
+    function createIndustrialTank(x, z, radius = 3.1, height = 1.65, fishCount = 16) {
+      const g = new THREE.Group();
+      g.position.set(x, 0, z);
+
+      const outer = new THREE.Mesh(
+        new THREE.CylinderGeometry(radius, radius * 0.97, height, 32, 1, true),
+        mats.tankShell
+      );
+      outer.position.y = height / 2;
+      outer.material = mats.tankShell.clone();
+      outer.material.side = THREE.DoubleSide;
+      g.add(outer);
+
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.1, 12, 32), mats.tankRim);
+      rim.rotation.x = Math.PI / 2;
+      rim.position.y = height;
+      g.add(rim);
+
+      const base = new THREE.Mesh(
+        new THREE.CylinderGeometry(radius * 0.97, radius * 0.97, 0.14, 32),
+        mats.steelDark
+      );
+      base.position.y = 0.07;
+      g.add(base);
+
+      const waterHeight = height * 0.8;
+      const water = new THREE.Mesh(
+        new THREE.CylinderGeometry(radius * 0.95, radius * 0.95, waterHeight, 32),
+        mats.waterIndustrial
+      );
+      water.position.y = waterHeight / 2 + 0.09;
+      g.add(water);
+
+      // Alimentador / aireador central suspendido
+      const feeder = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 0.45, 16), mats.steelGalv);
+      feeder.position.y = height + 0.55;
+      g.add(feeder);
+
+      const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 6.2, 6), mats.steelDark);
+      cable.position.y = height + 3.8;
+      g.add(cable);
+
+      const swimMaxRadius = radius * 0.68;
+      for (let i = 0; i < fishCount; i++) {
+        const useSilver = i % 2 === 0;
+        const fish = createFish(
+          useSilver ? mats.fishSilver : mats.fishDark,
+          useSilver ? mats.fishSilver : mats.fishDark,
+          0.88 + (i % 4) * 0.13
+        );
+        const orbitRadius = 0.7 + ((i * 0.39) % Math.max(0.75, swimMaxRadius - 0.7));
+        const depthY = 0.32 + ((i * 0.24) % Math.max(0.35, waterHeight - 0.55));
+        const angle = (i / fishCount) * Math.PI * 2;
+        const speed = 0.54 + (i % 3) * 0.12;
+
+        g.add(fish);
+        animatedFish.push({
+          mesh: fish,
+          orbitRadius,
+          y: depthY,
+          angle,
+          speed,
+          wobblePhase: i * 1.1
+        });
+      }
+
+      return g;
+    }
+
+    registerModule(
+      createIndustrialTank(-6.8, 2.2, 3.1, 1.65, 18),
+      {
+        id: 'tanque-1',
+        stage: 'Cultivo intensivo',
+        title: 'Estanque Circular RAS #1',
+        desc: 'Unidad de engorde de alta densidad con flujo circular, desagüe central y alimentación/aireación superior.',
+        metrics: [
+          ['Diámetro', '6.2 m'],
+          ['Oxígeno disuelto', '7.8 - 8.6 mg/L'],
+          ['Temperatura', '24.5 - 26 °C']
+        ]
+      },
+      3.25
+    );
+
+    registerModule(
+      createIndustrialTank(-6.8, -5.4, 3.1, 1.65, 18),
+      {
+        id: 'tanque-2',
+        stage: 'Cultivo intensivo',
+        title: 'Estanque Circular RAS #2',
+        desc: 'Segundo estanque productivo en recirculación conectado al colector de sólidos y línea de retorno.',
+        metrics: [
+          ['Diámetro', '6.2 m'],
+          ['Oxígeno disuelto', '7.8 - 8.6 mg/L'],
+          ['Amonio total (TAN)', '< 0.4 mg/L']
+        ]
+      },
+      3.25
+    );
+
+    // --- Filtro de tambor rotatorio (remoción de sólidos) ---
+    const drumGroup = new THREE.Group();
+    drumGroup.position.set(4.8, 0, 3.4);
+
+    const drumStand = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.85, 1.8), mats.steelDark);
+    drumStand.position.y = 0.425;
+    const drumCylinder = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 2.2, 24), mats.steelGalv);
+    drumCylinder.rotation.z = Math.PI / 2;
+    drumCylinder.position.set(0, 1.25, 0);
+    const drumMotor = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.4, 0.45), mats.pumpBlue);
+    drumMotor.position.set(-1.35, 1.25, 0.55);
+    drumGroup.add(drumStand, drumCylinder, drumMotor);
+
+    registerModule(
+      drumGroup,
+      {
+        id: 'filtro-tambor',
+        stage: 'Filtración mecánica',
+        title: 'Filtro de Tambor Rotatorio',
+        desc: 'Separa sólidos suspendidos finos mediante microtamiz y retrolavado automático para proteger el biofiltro.',
+        metrics: [
+          ['Tamiz', '40 - 60 micras'],
+          ['Sólidos suspendidos', '< 10 mg/L'],
+          ['Accionamiento', 'Motorreductor + boquillas']
+        ]
+      },
+      1.9
+    );
+
+    // --- Biofiltros / Reactores de tratamiento biológico ---
+    const bioGroup = new THREE.Group();
+    bioGroup.position.set(5.4, 0, -1.6);
+
+    for (const [bx, bz] of [[-0.95, 0], [0.95, 0], [0, -1.55]]) {
+      const reactor = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 2.1, 24), mats.bioShell);
+      reactor.position.set(bx, 1.05, bz);
+      const topCap = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 0.14, 24), mats.waterIndustrial);
+      topCap.position.set(bx, 2.05, bz);
+      bioGroup.add(reactor, topCap);
+    }
+
+    registerModule(
+      bioGroup,
+      {
+        id: 'biofiltro',
+        stage: 'Tratamiento biológico',
+        title: 'Batería de Biofiltros (MBBR)',
+        desc: 'Reactores con biopelícula nitrificante que transforman el amonio en nitritos y nitratos de forma continua.',
+        metrics: [
+          ['Ruta metabólica', 'NH4+ -> NO2- -> NO3-'],
+          ['Medios soporte', 'Polietileno alta área'],
+          ['Aireación', 'Difusores de fondo']
+        ]
+      },
+      2.15
+    );
+
+    // --- Columnas verticales de desgasificación, oxigenación y bombas ---
+    const oxiGroup = new THREE.Group();
+    oxiGroup.position.set(5.0, 0, -6.8);
+
+    const colTall = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 3.4, 22), mats.steelGalv);
+    colTall.position.set(-0.7, 1.7, 0);
+    const colShort = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 2.5, 20), mats.steelGalv);
+    colShort.position.set(0.75, 1.25, 0.3);
+    const pump = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.55, 0.55), mats.pumpBlue);
+    pump.position.set(0, 0.275, 1.25);
+    oxiGroup.add(colTall, colShort, pump);
+
+    registerModule(
+      oxiGroup,
+      {
+        id: 'oxigenacion-bombas',
+        stage: 'Acondicionamiento e impulso',
+        title: 'Columnas de O2 / Desgasificación y Bombas',
+        desc: 'Extrae exceso de CO2, inyecta oxígeno disuelto y bombea el agua acondicionada hacia los estanques.',
+        metrics: [
+          ['Oxígeno disuelto', '95 - 110% sat.'],
+          ['CO2 disuelto', '< 15 mg/L'],
+          ['Impulsión', 'Bomba centrífuga RAS']
+        ]
+      },
+      1.85
+    );
+
+    // 5. Tuberías paralelas codificadas por color y flujo animado
+    const flowCurves = [];
+    const flowMeshes = [];
+
+    function addPipe(points, material, radius = 0.11, animated = true) {
+      const curve = new THREE.CatmullRomCurve3(points.map(([x, y, z]) => new THREE.Vector3(x, y, z)));
+      const geo = new THREE.TubeGeometry(curve, 36, radius, 12, false);
+      const mesh = new THREE.Mesh(geo, material);
+      mesh.castShadow = true;
+      scene.add(mesh);
+
+      if (animated) {
+        flowCurves.push(curve);
+        const marker = new THREE.Mesh(new THREE.SphereGeometry(radius * 1.45, 10, 10), mats.particle);
+        scene.add(marker);
+        flowMeshes.push({ mesh: marker, offset: Math.random() });
+      }
+    }
+
+    // Efluente (ámbar): Estanques -> Filtro de tambor
+    addPipe([[-3.7, 0.4, 2.2], [0.8, 0.4, 3.4], [3.55, 0.75, 3.4]], mats.pipeEffluent);
+    addPipe([[-3.7, 0.4, -5.4], [0.6, 0.4, -0.5], [3.55, 0.75, 3.4]], mats.pipeEffluent);
+
+    // Paso intermedio (aireación/tratamiento): Tambor -> Biofiltro -> Columnas
+    addPipe([[5.2, 0.85, 2.5], [5.4, 0.85, 0.85]], mats.pipeAir);
+    addPipe([[5.4, 0.85, -3.25], [5.0, 0.85, -5.5]], mats.pipeAir);
+
+    // Retorno tratado (azul): Columnas -> Estanques
+    addPipe([[4.3, 1.35, -6.8], [-0.5, 1.35, -5.8], [-3.7, 1.35, -5.4]], mats.pipeReturn);
+    addPipe([[-0.5, 1.35, -5.8], [-2.2, 1.35, 2.2], [-3.7, 1.35, 2.2]], mats.pipeReturn);
+
+    // 6. Controles WASD + E/C + Cursor libre
+    const keys = Object.create(null);
+    window.addEventListener('keydown', (e) => { keys[e.code] = true; });
+    window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+    let isDragging = false;
+    let pointerDownPos = { x: 0, y: 0 };
+    let prevPointer = { x: 0, y: 0 };
+    let yaw = 0;
+    let pitch = -0.1;
+
+    function updateCameraRotation() {
+      const euler = new THREE.Euler(pitch, yaw, 0, 'YXZ');
+      camera.quaternion.setFromEuler(euler);
+    }
+    updateCameraRotation();
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      isDragging = true;
+      pointerDownPos = { x: e.clientX, y: e.clientY };
+      prevPointer = { x: e.clientX, y: e.clientY };
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!isDragging) return;
+      const dx = e.clientX - prevPointer.x;
+      const dy = e.clientY - prevPointer.y;
+      prevPointer = { x: e.clientX, y: e.clientY };
+
+      const sensitivity = 0.0045;
+      yaw -= dx * sensitivity;
+      pitch = Math.max(-Math.PI / 2.2, Math.min(Math.PI / 2.2, pitch - dy * sensitivity));
+      updateCameraRotation();
+    });
+
+    // 7. Raycaster para inspeccionar equipos
+    const raycaster = new THREE.Raycaster();
+    const pointerNDC = new THREE.Vector2();
+    const inspectorEl = document.getElementById('inspector');
+    const inspStage = document.getElementById('insp-stage');
+    const inspTitle = document.getElementById('insp-title');
+    const inspDesc = document.getElementById('insp-desc');
+    const inspMetrics = document.getElementById('insp-metrics');
+
+    function openInspector(meta) {
+      inspStage.textContent = meta.stage;
+      inspTitle.textContent = meta.title;
+      inspDesc.textContent = meta.desc;
+      inspMetrics.innerHTML = meta.metrics
+        .map(([k, v]) => `<li><span>${k}</span><strong>${v}</strong></li>`)
+        .join('');
+      inspectorEl.style.display = 'block';
+    }
+
+    document.getElementById('close-inspector').addEventListener('click', () => {
+      inspectorEl.style.display = 'none';
+    });
+
+    window.addEventListener('pointerup', (e) => {
+      if (!isDragging) return;
+      isDragging = false;
+
+      const movedDist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+      if (movedDist < 5 && e.target === renderer.domElement) {
+        pointerNDC.x = (e.clientX / window.innerWidth) * 2 - 1;
+        pointerNDC.y = -(e.clientY / window.innerHeight) * 2 + 1;
+        raycaster.setFromCamera(pointerNDC, camera);
+        const hits = raycaster.intersectObjects(pickables, false);
+        if (hits.length > 0) {
+          const meta = moduleMeta.get(hits[0].object.userData.moduleId);
+          if (meta) openInspector(meta);
+        }
+      }
+    });
+
+    let flowRunning = true;
+    document.getElementById('toggle-flow').addEventListener('click', () => {
+      flowRunning = !flowRunning;
+    });
+
+    // 8. Colisiones en plano XZ
+    const PLAYER_RADIUS = 0.52;
+    const BOUNDS = 16.6;
+
+    function resolveCollisions(nextX, nextZ) {
+      let x = Math.max(-BOUNDS, Math.min(BOUNDS, nextX));
+      let z = Math.max(-BOUNDS, Math.min(BOUNDS, nextZ));
+
+      for (const c of colliders) {
+        const dx = x - c.x;
+        const dz = z - c.z;
+        const minDist = c.radius + PLAYER_RADIUS;
+        const distSq = dx * dx + dz * dz;
+        if (distSq < minDist * minDist && distSq > 1e-6) {
+          const dist = Math.sqrt(distSq);
+          const push = (minDist - dist) / dist;
+          x += dx * push;
+          z += dz * push;
+        }
+      }
+      return { x, z };
+    }
+
+    // 9. Bucle principal
+    const forward = new THREE.Vector3();
+    const right = new THREE.Vector3();
+    const moveVec = new THREE.Vector3();
+    const clock = new THREE.Clock();
+    let flowPhase = 0;
+    let elapsed = 0;
+    let manualHeightOffset = 0;
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      elapsed += dt;
+
+      const speed = (keys['ShiftLeft'] || keys['ShiftRight'] ? 9.5 : 5.4) * dt;
+      forward.set(-Math.sin(yaw), 0, -Math.cos(yaw));
+      right.set(Math.cos(yaw), 0, -Math.sin(yaw));
+
+      moveVec.set(0, 0, 0);
+      if (keys['KeyW'] || keys['ArrowUp']) moveVec.add(forward);
+      if (keys['KeyS'] || keys['ArrowDown']) moveVec.sub(forward);
+      if (keys['KeyD'] || keys['ArrowRight']) moveVec.add(right);
+      if (keys['KeyA'] || keys['ArrowLeft']) moveVec.sub(right);
+
+      if (moveVec.lengthSq() > 0) {
+        moveVec.normalize().multiplyScalar(speed);
+        const resolved = resolveCollisions(camera.position.x + moveVec.x, camera.position.z + moveVec.z);
+        camera.position.x = resolved.x;
+        camera.position.z = resolved.z;
+      }
+
+      if (keys['KeyE']) manualHeightOffset = Math.min(1.6, manualHeightOffset + 1.8 * dt);
+      if (keys['KeyC']) manualHeightOffset = Math.max(-0.4, manualHeightOffset - 1.8 * dt);
+
+      let platformHeight = 0;
+      for (const p of platforms) {
+        if (
+          Math.abs(camera.position.x - p.x) <= p.halfW + 0.25 &&
+          Math.abs(camera.position.z - p.z) <= p.halfD + 0.25
+        ) {
+          platformHeight = Math.max(platformHeight, p.topY);
+        }
+      }
+
+      const targetY = EYE_HEIGHT + platformHeight + manualHeightOffset;
+      camera.position.y += (targetY - camera.position.y) * Math.min(1, dt * 10);
+
+      for (const f of animatedFish) {
+        f.angle += f.speed * dt;
+        const fx = Math.cos(f.angle) * f.orbitRadius;
+        const fz = Math.sin(f.angle) * f.orbitRadius;
+        const fy = f.y + Math.sin(elapsed * 2.4 + f.wobblePhase) * 0.04;
+
+        f.mesh.position.set(fx, fy, fz);
+        const nextX = Math.cos(f.angle + 0.05) * f.orbitRadius;
+        const nextZ = Math.sin(f.angle + 0.05) * f.orbitRadius;
+        f.mesh.lookAt(nextX, fy, nextZ);
+      }
+
+      if (flowRunning) {
+        flowPhase = (flowPhase + dt * 0.22) % 1;
+        for (let i = 0; i < flowMeshes.length; i++) {
+          const t = (flowPhase + flowMeshes[i].offset) % 1;
+          flowCurves[i].getPointAt(t, flowMeshes[i].mesh.position);
+        }
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    animate();
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+</body>
+</html>
