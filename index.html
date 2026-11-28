@@ -16,38 +16,11 @@
     canvas { display: block; width: 100vw; height: 100vh; cursor: grab; }
     canvas:active { cursor: grabbing; }
 
-    #hud {
-      position: fixed;
-      top: 14px;
-      left: 14px;
-      background: rgba(15, 23, 42, 0.86);
-      border: 1px solid rgba(148, 163, 184, 0.28);
-      border-radius: 10px;
-      padding: 12px 14px;
-      max-width: 330px;
-      backdrop-filter: blur(8px);
-      z-index: 10;
-    }
-    #hud h1 { font-size: 15px; margin-bottom: 6px; color: #7dd3fc; }
-    #hud p { font-size: 12.5px; line-height: 1.45; color: #e2e8f0; margin-bottom: 8px; }
-    #hud .controls { font-size: 11.5px; line-height: 1.5; color: #cbd5e1; }
-    #hud button {
-      margin-top: 8px;
-      padding: 6px 10px;
-      border-radius: 6px;
-      border: 1px solid rgba(125, 211, 252, 0.45);
-      background: rgba(2, 132, 199, 0.45);
-      color: #f0f9ff;
-      font-size: 12px;
-      cursor: pointer;
-    }
-    #hud button:hover { background: rgba(2, 132, 199, 0.72); }
-
     #inspector {
       position: fixed;
       top: 14px;
       right: 14px;
-      width: 300px;
+      width: 335px;
       background: rgba(15, 23, 42, 0.9);
       border: 1px solid rgba(125, 211, 252, 0.4);
       border-radius: 10px;
@@ -98,18 +71,6 @@
   </script>
 </head>
 <body>
-  <div id="hud">
-    <h1>Planta RAS — Trucha Arcoíris</h1>
-    <p>Recorre los 4 estanques, revisa el panel de control SCADA, la bodega de alimento y los equipos de tratamiento.</p>
-    <div class="controls">
-      <strong>WASD:</strong> Caminar · <strong>Shift:</strong> Correr<br/>
-      <strong>E / C:</strong> Subir / bajar altura de vista<br/>
-      <strong>Clic izquierdo + arrastrar:</strong> Girar (cursor libre)<br/>
-      <strong>Clic simple:</strong> Inspeccionar equipo
-    </div>
-    <button id="toggle-flow">Pausar / Reanudar flujo</button>
-  </div>
-
   <aside id="inspector">
     <span class="tag" id="insp-stage">Etapa RAS</span>
     <h2 id="insp-title">Módulo</h2>
@@ -124,11 +85,11 @@
     // 1. Escena industrial iluminada, cámara 1ª persona y renderer optimizado
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0xdbeafe);
-    scene.fog = new THREE.FogExp2(0xe2e8f0, 0.0095);
+    scene.fog = new THREE.FogExp2(0xe2e8f0, 0.0045);
 
     const EYE_HEIGHT = 1.72;
-    const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 160);
-    camera.position.set(0, EYE_HEIGHT, 16.5);
+    const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 280);
+    camera.position.set(0.0, EYE_HEIGHT, 34.0);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.setSize(window.innerWidth, window.innerHeight);
@@ -137,29 +98,56 @@
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     document.body.appendChild(renderer.domElement);
 
-    // 2. Iluminación industrial y piso de concreto
-    scene.add(new THREE.HemisphereLight(0xf8fafc, 0x64748b, 1.15));
+    // 2. Iluminación industrial y terreno
+    scene.add(new THREE.HemisphereLight(0xf8fafc, 0x64748b, 1.2));
 
     const dirLight = new THREE.DirectionalLight(0xffffff, 1.45);
-    dirLight.position.set(18, 26, 16);
+    dirLight.position.set(20, 32, 18);
     dirLight.castShadow = true;
     dirLight.shadow.mapSize.set(1024, 1024);
     dirLight.shadow.camera.near = 2;
-    dirLight.shadow.camera.far = 75;
-    const d = 28;
+    dirLight.shadow.camera.far = 120;
+    const d = 52;
     dirLight.shadow.camera.left = -d;
     dirLight.shadow.camera.right = d;
     dirLight.shadow.camera.top = d;
     dirLight.shadow.camera.bottom = -d;
     scene.add(dirLight);
 
+    const groundFloor = new THREE.Mesh(
+      new THREE.PlaneGeometry(260, 260),
+      new THREE.MeshStandardMaterial({ color: 0x7c9872, roughness: 0.9, metalness: 0.05 })
+    );
+    groundFloor.rotation.x = -Math.PI / 2;
+    groundFloor.receiveShadow = true;
+    scene.add(groundFloor);
+
     const concreteFloor = new THREE.Mesh(
-      new THREE.PlaneGeometry(90, 90),
+      new THREE.PlaneGeometry(54, 54),
       new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.85, metalness: 0.08 })
     );
     concreteFloor.rotation.x = -Math.PI / 2;
+    concreteFloor.position.set(0, 0.01, -1.5);
     concreteFloor.receiveShadow = true;
     scene.add(concreteFloor);
+
+    // Plataforma exterior de acceso frente a la fachada y cabinas
+    const entryApron = new THREE.Mesh(
+      new THREE.BoxGeometry(13.5, 0.03, 14.0),
+      new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.88, metalness: 0.08 })
+    );
+    entryApron.position.set(0, 0.015, 31.5);
+    entryApron.receiveShadow = true;
+    scene.add(entryApron);
+
+    // Patio de grava exterior para la subestación eléctrica (más afuera)
+    const subGravelPad = new THREE.Mesh(
+      new THREE.BoxGeometry(11.5, 0.04, 10.5),
+      new THREE.MeshStandardMaterial({ color: 0x78716c, roughness: 0.92, metalness: 0.05 })
+    );
+    subGravelPad.position.set(28.5, 0.02, 35.0);
+    subGravelPad.receiveShadow = true;
+    scene.add(subGravelPad);
 
     // 3. Materiales compartidos
     const mats = {
@@ -168,7 +156,12 @@
       steelGalv: new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.32, metalness: 0.82 }),
       steelDark: new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.42, metalness: 0.7 }),
       tankShell: new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.4, metalness: 0.45 }),
+      fryTankShell: new THREE.MeshStandardMaterial({ color: 0x0369a1, roughness: 0.38, metalness: 0.4 }),
+      harvestTankShell: new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4, metalness: 0.5 }),
       tankRim: new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.28, metalness: 0.65 }),
+      netMeshMat: new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.6, metalness: 0.1, side: THREE.DoubleSide }),
+      cartMat: new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.45, metalness: 0.45 }),
+      fryDotMat: new THREE.MeshBasicMaterial({ color: 0x38bdf8 }),
       waterIndustrial: new THREE.MeshStandardMaterial({
         color: 0x0ea5e9,
         roughness: 0.14,
@@ -176,28 +169,99 @@
         transparent: true,
         opacity: 0.64
       }),
+      disinfectLiquid: new THREE.MeshStandardMaterial({
+        color: 0x22d3ee,
+        roughness: 0.15,
+        metalness: 0.1,
+        transparent: true,
+        opacity: 0.75
+      }),
+      curtainPlastic: new THREE.MeshStandardMaterial({
+        color: 0xf8fafc,
+        roughness: 0.2,
+        metalness: 0.05,
+        transparent: true,
+        opacity: 0.3,
+        side: THREE.DoubleSide
+      }),
+      glassConnectorMat: new THREE.MeshStandardMaterial({
+        color: 0xbae6fd,
+        roughness: 0.12,
+        metalness: 0.2,
+        transparent: true,
+        opacity: 0.28,
+        side: THREE.DoubleSide
+      }),
+      mistPuffMat: new THREE.MeshBasicMaterial({
+        color: 0xffffff,
+        transparent: true,
+        opacity: 0.36,
+        depthWrite: false
+      }),
+      subTransformerGreen: new THREE.MeshStandardMaterial({ color: 0x3f6212, roughness: 0.42, metalness: 0.45 }),
+      insulatorCeramic: new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.25, metalness: 0.2 }),
+      riverBank: new THREE.MeshStandardMaterial({ color: 0x4d7c0f, roughness: 0.92, metalness: 0.04 }),
+      riverWater: new THREE.MeshStandardMaterial({
+        color: 0x0284c7,
+        roughness: 0.16,
+        metalness: 0.1,
+        transparent: true,
+        opacity: 0.8
+      }),
+      sandBed: new THREE.MeshStandardMaterial({ color: 0xd6b478, roughness: 0.9, metalness: 0.05 }),
+      sludgeBed: new THREE.MeshStandardMaterial({ color: 0x5c4028, roughness: 0.88, metalness: 0.05 }),
+      rockMat: new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.88, metalness: 0.1 }),
+      trunkMat: new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.9, metalness: 0.04 }),
+      foliageMat: new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.82, metalness: 0.05 }),
+      foliageAltMat: new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.84, metalness: 0.05 }),
       bioShell: new THREE.MeshStandardMaterial({ color: 0x1e3a5f, roughness: 0.4, metalness: 0.55 }),
+      physChemShell: new THREE.MeshStandardMaterial({ color: 0x0f766e, roughness: 0.38, metalness: 0.5 }),
+      uvViolet: new THREE.MeshStandardMaterial({
+        color: 0x7c3aed,
+        emissive: 0x4c1d95,
+        emissiveIntensity: 0.45,
+        roughness: 0.25,
+        metalness: 0.4
+      }),
       pumpBlue: new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.35, metalness: 0.5 }),
       pipeEffluent: new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.38, metalness: 0.35 }),
+      pipeTreatment: new THREE.MeshStandardMaterial({ color: 0x0d9488, roughness: 0.35, metalness: 0.35 }),
       pipeReturn: new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.35, metalness: 0.35 }),
-      pipeAir: new THREE.MeshStandardMaterial({ color: 0x0d9488, roughness: 0.35, metalness: 0.35 }),
+      pipeRiver: new THREE.MeshStandardMaterial({ color: 0x0369a1, roughness: 0.35, metalness: 0.35 }),
+      pipeSludge: new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.42, metalness: 0.3 }),
+      electricYellow: new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.35, metalness: 0.4 }),
+      electricOrange: new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.38, metalness: 0.35 }),
+      bioHazardRed: new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.45, metalness: 0.2 }),
+      bioCleanGreen: new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.45, metalness: 0.2 }),
       particle: new THREE.MeshBasicMaterial({ color: 0xfef08a }),
-      // Truchas arcoíris grises
+      pellet: new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.8 }),
       troutBack: new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.32, metalness: 0.28 }),
       troutStripe: new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.28, metalness: 0.35 }),
       troutFin: new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.38, metalness: 0.2 }),
       wallPanel: new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.75, metalness: 0.12 }),
+      facadeAccent: new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.5, metalness: 0.45 }),
+      roofPanel: new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.55, metalness: 0.55, side: THREE.DoubleSide }),
+      skylightPanel: new THREE.MeshStandardMaterial({
+        color: 0xe0f2fe,
+        roughness: 0.2,
+        metalness: 0.1,
+        transparent: true,
+        opacity: 0.38,
+        side: THREE.DoubleSide
+      }),
       feedBag: new THREE.MeshStandardMaterial({ color: 0xd6d3d1, roughness: 0.78, metalness: 0.04 }),
       feedBagAccent: new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.7, metalness: 0.05 }),
       palletWood: new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.8, metalness: 0.04 }),
       workerSuit: new THREE.MeshStandardMaterial({ color: 0x0369a1, roughness: 0.6, metalness: 0.1 }),
       workerVest: new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.5, metalness: 0.1 }),
       workerHelmet: new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3, metalness: 0.2 }),
-      workerSkin: new THREE.MeshStandardMaterial({ color: 0xd9a077, roughness: 0.65, metalness: 0.02 })
+      workerSkin: new THREE.MeshStandardMaterial({ color: 0xd9a077, roughness: 0.65, metalness: 0.02 }),
+      meterBody: new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.35, metalness: 0.3 }),
+      meterScreen: new THREE.MeshBasicMaterial({ color: 0x38bdf8 }),
+      probeMetal: new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.25, metalness: 0.85 })
     };
 
-    // Helper: generar placas de identificación 3D sobre cilindros y equipos
-    function createLabelPlate(text, subtext = '', width = 1.6, height = 0.52) {
+    function createLabelPlate(text, subtext = '', width = 1.75, height = 0.56) {
       const canvas = document.createElement('canvas');
       canvas.width = 512;
       canvas.height = 176;
@@ -211,14 +275,14 @@
       ctx.strokeRect(8, 8, canvas.width - 16, canvas.height - 16);
 
       ctx.fillStyle = '#f8fafc';
-      ctx.font = 'bold 42px system-ui, sans-serif';
+      ctx.font = 'bold 34px system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(text, canvas.width / 2, subtext ? 66 : canvas.height / 2);
+      ctx.fillText(text, canvas.width / 2, subtext ? 65 : canvas.height / 2);
 
       if (subtext) {
         ctx.fillStyle = '#7dd3fc';
-        ctx.font = '600 26px system-ui, sans-serif';
+        ctx.font = '600 22px system-ui, sans-serif';
         ctx.fillText(subtext, canvas.width / 2, 124);
       }
 
@@ -232,10 +296,57 @@
       return new THREE.Mesh(new THREE.PlaneGeometry(width, height), mat);
     }
 
-    // Canaletas de drenaje en el piso de concreto
+    function buildDetailedCylinder(radius, height, shellMat, withLegs = true, withWater = true) {
+      const g = new THREE.Group();
+
+      const body = new THREE.Mesh(
+        new THREE.CylinderGeometry(radius, radius * 0.98, height, 28),
+        shellMat
+      );
+      body.position.y = height / 2 + (withLegs ? 0.28 : 0);
+      g.add(body);
+
+      const topRim = new THREE.Mesh(
+        new THREE.TorusGeometry(radius, 0.075, 10, 28),
+        mats.tankRim
+      );
+      topRim.rotation.x = Math.PI / 2;
+      topRim.position.y = height + (withLegs ? 0.28 : 0);
+      g.add(topRim);
+
+      const midBand = new THREE.Mesh(
+        new THREE.TorusGeometry(radius * 1.01, 0.045, 8, 28),
+        mats.steelGalv
+      );
+      midBand.rotation.x = Math.PI / 2;
+      midBand.position.y = height * 0.5 + (withLegs ? 0.28 : 0);
+      g.add(midBand);
+
+      if (withWater) {
+        const water = new THREE.Mesh(
+          new THREE.CylinderGeometry(radius * 0.93, radius * 0.93, height * 0.78, 24),
+          mats.waterIndustrial
+        );
+        water.position.y = height * 0.42 + (withLegs ? 0.28 : 0);
+        g.add(water);
+      }
+
+      if (withLegs) {
+        const legGeo = new THREE.BoxGeometry(0.14, 0.28, 0.14);
+        for (let i = 0; i < 4; i++) {
+          const ang = (i / 4) * Math.PI * 2 + Math.PI / 4;
+          const leg = new THREE.Mesh(legGeo, mats.steelDark);
+          leg.position.set(Math.cos(ang) * radius * 0.76, 0.14, Math.sin(ang) * radius * 0.76);
+          g.add(leg);
+        }
+      }
+
+      return g;
+    }
+
     function addDrainChannel(x, z, length, width = 0.45, rotY = 0) {
       const g = new THREE.Group();
-      g.position.set(x, 0.015, z);
+      g.position.set(x, 0.025, z);
       g.rotation.y = rotY;
 
       const base = new THREE.Mesh(new THREE.BoxGeometry(width, 0.02, length), mats.concreteDark);
@@ -254,54 +365,19 @@
       scene.add(g);
     }
 
-    addDrainChannel(-7.0, -2.0, 28, 0.48, 0);
-    addDrainChannel(2.2, -2.0, 28, 0.48, 0);
+    addDrainChannel(-7.2, -2.5, 34, 0.48, 0);
+    addDrainChannel(2.2, -2.5, 34, 0.48, 0);
 
-    // Nave industrial perimetral
-    function buildIndustrialShell() {
-      const backWall = new THREE.Mesh(new THREE.BoxGeometry(44, 9.0, 0.35), mats.wallPanel);
-      backWall.position.set(0, 4.5, -20.5);
-      backWall.receiveShadow = true;
-      scene.add(backWall);
-
-      const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.35, 9.0, 42), mats.wallPanel);
-      leftWall.position.set(-22, 4.5, 0.5);
-      leftWall.receiveShadow = true;
-      scene.add(leftWall);
-
-      const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.35, 9.0, 42), mats.wallPanel);
-      rightWall.position.set(22, 4.5, 0.5);
-      rightWall.receiveShadow = true;
-      scene.add(rightWall);
-
-      const colGeo = new THREE.BoxGeometry(0.34, 9.0, 0.34);
-      const beamGeo = new THREE.BoxGeometry(44.2, 0.36, 0.36);
-      for (const zPos of [-20.2, -12.0, -3.8, 4.4, 12.6, 20.5]) {
-        const cL = new THREE.Mesh(colGeo, mats.steelGalv);
-        cL.position.set(-21.7, 4.5, zPos);
-        cL.castShadow = true;
-        scene.add(cL);
-
-        const cR = new THREE.Mesh(colGeo, mats.steelGalv);
-        cR.position.set(21.7, 4.5, zPos);
-        cR.castShadow = true;
-        scene.add(cR);
-
-        const beam = new THREE.Mesh(beamGeo, mats.steelGalv);
-        beam.position.set(0, 8.85, zPos);
-        scene.add(beam);
-      }
-    }
-    buildIndustrialShell();
-
-    // 4. Registro de módulos, colisiones, pasarelas, peces y trabajadores
     const moduleMeta = new Map();
     const pickables = [];
     const colliders = [];
     const boxColliders = [];
     const platforms = [];
     const animatedFish = [];
-    const animatedWorkers = [];
+    const animatedFryDots = [];
+    const workerTasks = [];
+    const riverMarkers = [];
+    const mistPuffs = [];
 
     function registerModule(group, meta, colliderRadius = 1.6) {
       group.traverse((child) => {
@@ -319,47 +395,791 @@
       scene.add(group);
     }
 
-    function addCatwalk(x, y, z, width, depth, rotY = 0) {
-      const g = new THREE.Group();
-      g.position.set(x, y, z);
-      g.rotation.y = rotY;
+    // =========================================================================
+    // 500 ÁRBOLES EXTERIORES GRANDES CON INSTANCEDMESH
+    // =========================================================================
+    function buildForest500() {
+      const TREE_COUNT = 500;
+      const trunkGeo = new THREE.CylinderGeometry(0.16, 0.28, 2.2, 7);
+      trunkGeo.translate(0, 1.1, 0);
 
-      const deck = new THREE.Mesh(new THREE.BoxGeometry(width, 0.12, depth), mats.steelGalv);
+      const crownGeo = new THREE.DodecahedronGeometry(1.55, 1);
+      crownGeo.translate(0, 2.95, 0);
+
+      const trunkInst = new THREE.InstancedMesh(trunkGeo, mats.trunkMat, TREE_COUNT);
+      const crownInst = new THREE.InstancedMesh(crownGeo, mats.foliageMat, TREE_COUNT);
+      trunkInst.castShadow = true;
+      trunkInst.receiveShadow = true;
+      crownInst.castShadow = true;
+      crownInst.receiveShadow = true;
+
+      let seed = 20261127;
+      const rand = () => {
+        seed = (seed * 1664525 + 1013904223) >>> 0;
+        return seed / 4294967296;
+      };
+
+      const dummy = new THREE.Object3D();
+      const colorTmp = new THREE.Color();
+      const palette = [0x15803d, 0x166534, 0x14532d, 0x1f7a3e, 0x227a44];
+
+      let placed = 0;
+      let attempts = 0;
+
+      const isBlockedPosition = (x, z) => {
+        // Interior de la nave y accesos
+        if (x > -27.5 && x < 27.5 && z > -27.0 && z < 38.5) return true;
+        // Patio y subestación eléctrica
+        if (x > 21.5 && x < 35.5 && z > 28.5 && z < 41.5) return true;
+        // Cauce principal del río (x ≈ -43.5, ancho ≈ 12)
+        if (Math.abs(x - -43.5) < 7.2 && z > -78 && z < 78) return true;
+        // Cilindros de captación y tratamiento del río
+        if (x > -40.5 && x < -24.5 && z > -16 && z < 16) return true;
+        return false;
+      };
+
+      while (placed < TREE_COUNT && attempts < 12000) {
+        attempts++;
+        const angle = rand() * Math.PI * 2;
+        const radius = 29 + Math.pow(rand(), 0.78) * 76;
+        const x = Math.cos(angle) * radius;
+        const z = Math.sin(angle) * radius;
+
+        if (isBlockedPosition(x, z)) continue;
+
+        let tooCloseToTree = false;
+        for (let j = 0; j < placed; j++) {
+          const dx = x - treePositions[j * 2];
+          const dz = z - treePositions[j * 2 + 1];
+          if (dx * dx + dz * dz < 14.5) {
+            tooCloseToTree = true;
+            break;
+          }
+        }
+        if (tooCloseToTree) continue;
+
+        const scale = 1.55 + rand() * 1.55; // Árboles grandes (1.55x a 3.1x)
+        const rotY = rand() * Math.PI * 2;
+        const tiltX = (rand() - 0.5) * 0.06;
+        const tiltZ = (rand() - 0.5) * 0.06;
+
+        treePositions.push(x, z);
+
+        dummy.position.set(x, 0, z);
+        dummy.rotation.set(tiltX, rotY, tiltZ);
+        dummy.scale.set(scale * (0.9 + rand() * 0.25), scale * (0.95 + rand() * 0.35), scale * (0.9 + rand() * 0.25));
+        dummy.updateMatrix();
+
+        trunkInst.setMatrixAt(placed, dummy.matrix);
+        crownInst.setMatrixAt(placed, dummy.matrix);
+
+        colorTmp.setHex(palette[placed % palette.length]);
+        crownInst.setColorAt(placed, colorTmp);
+
+        if (radius < 66) {
+          colliders.push({ x, z, radius: 0.65 * scale });
+        }
+
+        placed++;
+      }
+
+      trunkInst.count = placed;
+      crownInst.count = placed;
+      trunkInst.instanceMatrix.needsUpdate = true;
+      crownInst.instanceMatrix.needsUpdate = true;
+      if (crownInst.instanceColor) crownInst.instanceColor.needsUpdate = true;
+
+      scene.add(trunkInst, crownInst);
+    }
+    const treePositions = [];
+    buildForest500();
+
+    // =========================================================================
+    // FACHADA DE ENTRADA, MUROS Y TECHO INDUSTRIAL CON LUCERNARIOS
+    // =========================================================================
+    function buildIndustrialShellAndFacade() {
+      const wallH = 9.4;
+      const frontZ = 25.0;
+      const backZ = -25.5;
+      const leftX = -26.0;
+      const rightX = 26.0;
+
+      const backWall = new THREE.Mesh(new THREE.BoxGeometry(52, wallH, 0.35), mats.wallPanel);
+      backWall.position.set(0, wallH / 2, backZ);
+      backWall.receiveShadow = true;
+      scene.add(backWall);
+
+      const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.35, wallH, 50.8), mats.wallPanel);
+      leftWall.position.set(leftX, wallH / 2, -0.25);
+      leftWall.receiveShadow = true;
+      scene.add(leftWall);
+
+      const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.35, wallH, 50.8), mats.wallPanel);
+      rightWall.position.set(rightX, wallH / 2, -0.25);
+      rightWall.receiveShadow = true;
+      scene.add(rightWall);
+
+      const doorHalfW = 4.6;
+      const doorH = 4.4;
+      const sidePanelW = (52 - doorHalfW * 2) / 2;
+
+      const facadeLeft = new THREE.Mesh(new THREE.BoxGeometry(sidePanelW, wallH, 0.42), mats.wallPanel);
+      facadeLeft.position.set(-(doorHalfW + sidePanelW / 2), wallH / 2, frontZ);
+      facadeLeft.castShadow = true;
+      facadeLeft.receiveShadow = true;
+
+      const facadeRight = new THREE.Mesh(new THREE.BoxGeometry(sidePanelW, wallH, 0.42), mats.wallPanel);
+      facadeRight.position.set(doorHalfW + sidePanelW / 2, wallH / 2, frontZ);
+      facadeRight.castShadow = true;
+      facadeRight.receiveShadow = true;
+
+      const lintelH = wallH - doorH;
+      const facadeLintel = new THREE.Mesh(new THREE.BoxGeometry(doorHalfW * 2, lintelH, 0.42), mats.facadeAccent);
+      facadeLintel.position.set(0, doorH + lintelH / 2, frontZ);
+      facadeLintel.castShadow = true;
+
+      const canopy = new THREE.Mesh(new THREE.BoxGeometry(10.2, 0.28, 2.4), mats.facadeAccent);
+      canopy.position.set(0, doorH + 0.15, frontZ + 1.0);
+      canopy.castShadow = true;
+
+      const entrySign = createLabelPlate(
+        'PLANTA RAS TRUCHA ARCOÍRIS',
+        'ACCESO CONTROLADO · CABINAS E/S Y TRATAMIENTO',
+        5.0,
+        0.95
+      );
+      entrySign.position.set(0, doorH + 1.45, frontZ + 0.35);
+
+      const pillarGeo = new THREE.BoxGeometry(0.32, doorH, 0.32);
+      const pL = new THREE.Mesh(pillarGeo, mats.steelGalv);
+      pL.position.set(-doorHalfW, doorH / 2, frontZ);
+      const pR = new THREE.Mesh(pillarGeo, mats.steelGalv);
+      pR.position.set(doorHalfW, doorH / 2, frontZ);
+
+      scene.add(facadeLeft, facadeRight, facadeLintel, canopy, entrySign, pL, pR);
+
+      boxColliders.push(
+        { x: -(doorHalfW + sidePanelW / 2), z: frontZ, halfW: sidePanelW / 2, halfD: 0.35 },
+        { x: doorHalfW + sidePanelW / 2, z: frontZ, halfW: sidePanelW / 2, halfD: 0.35 }
+      );
+
+      const colGeo = new THREE.BoxGeometry(0.34, wallH, 0.34);
+      const beamGeo = new THREE.BoxGeometry(52.2, 0.36, 0.36);
+      for (const zPos of [-25.0, -15.0, -5.0, 5.0, 15.0, 25.0]) {
+        const cL = new THREE.Mesh(colGeo, mats.steelGalv);
+        cL.position.set(-25.7, wallH / 2, zPos);
+        cL.castShadow = true;
+        scene.add(cL);
+
+        const cR = new THREE.Mesh(colGeo, mats.steelGalv);
+        cR.position.set(25.7, wallH / 2, zPos);
+        cR.castShadow = true;
+        scene.add(cR);
+
+        const beam = new THREE.Mesh(beamGeo, mats.steelGalv);
+        beam.position.set(0, wallH - 0.15, zPos);
+        scene.add(beam);
+      }
+
+      const roofY = wallH + 0.35;
+      const roofHalfSpan = 26.4;
+      const roofLen = 51.2;
+      const pitchAngle = 0.065;
+
+      const roofLeft = new THREE.Mesh(new THREE.BoxGeometry(roofHalfSpan * 0.65, 0.22, roofLen), mats.roofPanel);
+      roofLeft.position.set(-roofHalfSpan * 0.675, roofY + 0.55, -0.25);
+      roofLeft.rotation.z = pitchAngle;
+
+      const roofRight = new THREE.Mesh(new THREE.BoxGeometry(roofHalfSpan * 0.65, 0.22, roofLen), mats.roofPanel);
+      roofRight.position.set(roofHalfSpan * 0.675, roofY + 0.55, -0.25);
+      roofRight.rotation.z = -pitchAngle;
+
+      const skylightCenter = new THREE.Mesh(new THREE.BoxGeometry(roofHalfSpan * 0.72, 0.12, roofLen), mats.skylightPanel);
+      skylightCenter.position.set(0, roofY + 1.38, -0.25);
+
+      const ridgeBeam = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.36, roofLen + 0.4), mats.steelDark);
+      ridgeBeam.position.set(0, roofY + 1.48, -0.25);
+
+      scene.add(roofLeft, roofRight, skylightCenter, ridgeBeam);
+    }
+    buildIndustrialShellAndFacade();
+
+    // =========================================================================
+    // SUBESTACIÓN ELÉCTRICA EXTERIOR (MÁS AFUERA EN EL PATIO)
+    // =========================================================================
+    function createLatticeTower(x, z, height = 6.2) {
+      const tower = new THREE.Group();
+      tower.position.set(x, 0, z);
+
+      const halfBase = 0.32;
+      const halfTop = 0.22;
+      const legCorners = [
+        [-1, -1],
+        [1, -1],
+        [1, 1],
+        [-1, 1]
+      ];
+
+      for (const [sx, sz] of legCorners) {
+        const pBottom = new THREE.Vector3(sx * halfBase, 0, sz * halfBase);
+        const pTop = new THREE.Vector3(sx * halfTop, height, sz * halfTop);
+        const dir = new THREE.Vector3().subVectors(pTop, pBottom);
+        const len = dir.length();
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.038, len, 6), mats.steelGalv);
+        post.position.copy(pBottom).addScaledVector(dir, 0.5);
+        post.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+        tower.add(post);
+      }
+
+      const tiers = 6;
+      for (let t = 0; t < tiers; t++) {
+        const y0 = (t / tiers) * height;
+        const y1 = ((t + 1) / tiers) * height;
+        const r0 = THREE.MathUtils.lerp(halfBase, halfTop, t / tiers);
+        const r1 = THREE.MathUtils.lerp(halfBase, halfTop, (t + 1) / tiers);
+
+        const horiz = new THREE.Mesh(new THREE.BoxGeometry(r1 * 2.02, 0.04, r1 * 2.02), mats.steelGalv);
+        horiz.position.y = y1;
+        tower.add(horiz);
+
+        const diag = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, Math.hypot(r1 - r0, y1 - y0), 6), mats.steelGalv);
+        diag.position.set(r0, (y0 + y1) * 0.5, 0);
+        diag.rotation.z = Math.atan2(r1 - r0, y1 - y0);
+        tower.add(diag);
+      }
+
+      return tower;
+    }
+
+    const substationGroup = new THREE.Group();
+    substationGroup.position.set(28.5, 0, 35.0);
+
+    const towerPositions = [
+      [-3.8, -3.2],
+      [3.8, -3.2],
+      [-3.8, 3.2],
+      [3.8, 3.2]
+    ];
+    for (const [tx, tz] of towerPositions) {
+      substationGroup.add(createLatticeTower(tx, tz, 6.2));
+    }
+
+    for (const zBar of [-3.2, 3.2]) {
+      const crossBeam = new THREE.Mesh(new THREE.BoxGeometry(7.8, 0.24, 0.24), mats.steelGalv);
+      crossBeam.position.set(0, 5.9, zBar);
+      substationGroup.add(crossBeam);
+    }
+
+    for (const xLine of [-2.2, 0, 2.2]) {
+      const lineCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(xLine, 5.85, -3.2),
+        new THREE.Vector3(xLine, 5.55, 0),
+        new THREE.Vector3(xLine, 5.85, 3.2)
+      ]);
+      const lineMesh = new THREE.Mesh(new THREE.TubeGeometry(lineCurve, 16, 0.022, 6, false), mats.steelDark);
+      substationGroup.add(lineMesh);
+
+      for (const zIns of [-3.2, 3.2]) {
+        const ins = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 0.42, 10), mats.insulatorCeramic);
+        ins.position.set(xLine, 5.65, zIns);
+        substationGroup.add(ins);
+      }
+    }
+
+    const mainXfmr = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.85, 1.55), mats.subTransformerGreen);
+    mainXfmr.position.set(-0.6, 1.05, 0);
+    substationGroup.add(mainXfmr);
+
+    for (let r = -4; r <= 4; r++) {
+      const radFin = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.45, 1.72), mats.subTransformerGreen);
+      radFin.position.set(-0.6 + r * 0.24, 1.05, 0);
+      substationGroup.add(radFin);
+    }
+
+    const oilConservator = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 1.45, 14), mats.subTransformerGreen);
+    oilConservator.rotation.z = Math.PI / 2;
+    oilConservator.position.set(-0.6, 2.35, 0);
+    substationGroup.add(oilConservator);
+
+    for (const bx of [-1.2, -0.6, 0]) {
+      const bushing = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 0.65, 10), mats.insulatorCeramic);
+      bushing.position.set(bx, 2.15, 0.45);
+      substationGroup.add(bushing);
+    }
+
+    const switchFrame = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.2, 0.9), mats.steelGalv);
+    switchFrame.position.set(2.2, 1.1, -0.6);
+    const controlBox = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.5, 0.65), mats.steelDark);
+    controlBox.position.set(2.2, 0.75, 1.2);
+
+    const subSign = createLabelPlate(
+      'SUBESTACIÓN ELÉCTRICA EXTERIOR',
+      'Patio exterior · Torres · Transformador',
+      3.1,
+      0.56
+    );
+    subSign.position.set(0, 3.35, 0);
+    substationGroup.add(switchFrame, controlBox, subSign);
+
+    registerModule(
+      substationGroup,
+      {
+        id: 'sistema-electrico',
+        stage: 'Subestación eléctrica exterior',
+        title: 'Subestación Eléctrica Exterior de la Planta',
+        desc: 'Ubicada en el patio exterior con pórticos reticulados, aisladores, transformador y canalización eléctrica hacia la nave RAS.',
+        metrics: [
+          ['Ubicación', 'Patio exterior despejado'],
+          ['Equipos', 'Torres, transformador y cuchillas'],
+          ['Suministro', 'Bombas, O2, UV, filtración y SCADA']
+        ]
+      },
+      2.6
+    );
+
+    // =========================================================================
+    // 2 CABINAS (ENTRADA Y SALIDA) + PEDILUVIO AL FINAL + VIDRIO CONECTOR A FACHADA
+    // =========================================================================
+    function createSanitizationCabin(name, subtext, x, z, hasMist = true) {
+      const cab = new THREE.Group();
+      cab.position.set(x, 0, z);
+
+      const cabinW = 2.1;
+      const cabinH = 2.4;
+      const cabinL = 2.8;
+
+      const rampFront = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.08, 0.95), mats.steelDark);
+      rampFront.position.set(0, 0.04, cabinL / 2 + 0.42);
+      rampFront.rotation.x = 0.08;
+
+      const cabinFloor = new THREE.Mesh(new THREE.BoxGeometry(cabinW, 0.1, cabinL), mats.steelGalv);
+      cabinFloor.position.set(0, 0.05, 0);
+
+      const cabinRoof = new THREE.Mesh(new THREE.BoxGeometry(cabinW + 0.12, 0.14, cabinL + 0.12), mats.wallPanel);
+      cabinRoof.position.set(0, cabinH, 0);
+
+      const sideWallL = new THREE.Mesh(new THREE.BoxGeometry(0.1, cabinH - 0.1, cabinL), mats.wallPanel);
+      sideWallL.position.set(-cabinW / 2, cabinH / 2, 0);
+
+      const sideWallR = new THREE.Mesh(new THREE.BoxGeometry(0.1, cabinH - 0.1, cabinL), mats.wallPanel);
+      sideWallR.position.set(cabinW / 2, cabinH / 2, 0);
+
+      const curtainFront = new THREE.Mesh(new THREE.PlaneGeometry(cabinW - 0.2, cabinH - 0.25), mats.curtainPlastic);
+      curtainFront.position.set(0, cabinH / 2, cabinL / 2 - 0.06);
+
+      const curtainBack = new THREE.Mesh(new THREE.PlaneGeometry(cabinW - 0.2, cabinH - 0.25), mats.curtainPlastic);
+      curtainBack.position.set(0, cabinH / 2, -cabinL / 2 + 0.06);
+
+      const nozzleGeo = new THREE.SphereGeometry(0.06, 8, 8);
+      for (const nz of [-0.75, 0, 0.75]) {
+        const nTop = new THREE.Mesh(nozzleGeo, mats.pumpBlue);
+        nTop.position.set(0, cabinH - 0.12, nz);
+        const nL = new THREE.Mesh(nozzleGeo, mats.pumpBlue);
+        nL.position.set(-cabinW / 2 + 0.12, 1.45, nz);
+        const nR = new THREE.Mesh(nozzleGeo, mats.pumpBlue);
+        nR.position.set(cabinW / 2 - 0.12, 1.45, nz);
+        cab.add(nTop, nL, nR);
+      }
+
+      const pedFrame = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.16, 1.25), mats.concreteDark);
+      pedFrame.position.set(0, 0.08, -cabinL / 2 - 0.65);
+
+      const pedLiquid = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.09, 1.02), mats.disinfectLiquid);
+      pedLiquid.position.set(0, 0.14, -cabinL / 2 - 0.65);
+
+      const sign = createLabelPlate(name, subtext, 2.15, 0.48);
+      sign.position.set(0, cabinH + 0.42, 0);
+
+      cab.add(
+        rampFront,
+        cabinFloor,
+        cabinRoof,
+        sideWallL,
+        sideWallR,
+        curtainFront,
+        curtainBack,
+        pedFrame,
+        pedLiquid,
+        sign
+      );
+
+      if (hasMist) {
+        const mistGeo = new THREE.SphereGeometry(0.21, 10, 10);
+        for (let i = 0; i < 24; i++) {
+          const puff = new THREE.Mesh(mistGeo, mats.mistPuffMat);
+          const mx = ((i % 4) - 1.5) * 0.42;
+          const my = 0.45 + ((i * 0.27) % 1.6);
+          const mz = -1.05 + ((i * 0.34) % 2.1);
+          puff.position.set(mx, my, mz);
+          const baseScale = 0.72 + (i % 3) * 0.25;
+          puff.scale.setScalar(baseScale);
+          cab.add(puff);
+          mistPuffs.push({
+            mesh: puff,
+            baseX: mx,
+            baseY: my,
+            baseZ: mz,
+            baseScale,
+            phase: i * 0.6 + x
+          });
+        }
+      }
+
+      return cab;
+    }
+
+    const cabinsAndGlassGroup = new THREE.Group();
+    const cabinZ = 30.2;
+
+    const entryCabin = createSanitizationCabin(
+      'CABINA ENTRADA',
+      'Niebla sanitizante + pediluvio final',
+      -2.25,
+      cabinZ,
+      true
+    );
+    const exitCabin = createSanitizationCabin(
+      'CABINA SALIDA',
+      'Sanitización egreso + pediluvio final',
+      2.25,
+      cabinZ,
+      true
+    );
+
+    const tunnelStartZ = 25.0;
+    const tunnelEndZ = 31.6;
+    const tunnelLen = tunnelEndZ - tunnelStartZ;
+    const tunnelCenterZ = (tunnelStartZ + tunnelEndZ) * 0.5;
+    const tunnelH = 2.65;
+    const tunnelHalfW = 4.65;
+
+    const glassLeft = new THREE.Mesh(
+      new THREE.PlaneGeometry(tunnelLen, tunnelH),
+      mats.glassConnectorMat
+    );
+    glassLeft.rotation.y = Math.PI / 2;
+    glassLeft.position.set(-tunnelHalfW, tunnelH / 2, tunnelCenterZ);
+
+    const glassRight = new THREE.Mesh(
+      new THREE.PlaneGeometry(tunnelLen, tunnelH),
+      mats.glassConnectorMat
+    );
+    glassRight.rotation.y = -Math.PI / 2;
+    glassRight.position.set(tunnelHalfW, tunnelH / 2, tunnelCenterZ);
+
+    const glassFrontLeft = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.5, tunnelH),
+      mats.glassConnectorMat
+    );
+    glassFrontLeft.position.set(-2.9, tunnelH / 2, tunnelEndZ);
+
+    const glassFrontRight = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.5, tunnelH),
+      mats.glassConnectorMat
+    );
+    glassFrontRight.position.set(2.9, tunnelH / 2, tunnelEndZ);
+
+    const glassRoof = new THREE.Mesh(
+      new THREE.PlaneGeometry(tunnelHalfW * 2, tunnelLen),
+      mats.glassConnectorMat
+    );
+    glassRoof.rotation.x = Math.PI / 2;
+    glassRoof.position.set(0, tunnelH, tunnelCenterZ);
+
+    const framePostGeo = new THREE.BoxGeometry(0.12, tunnelH, 0.12);
+    for (const px of [-tunnelHalfW, -1.15, 1.15, tunnelHalfW]) {
+      for (const pz of [tunnelStartZ, tunnelEndZ]) {
+        const post = new THREE.Mesh(framePostGeo, mats.steelDark);
+        post.position.set(px, tunnelH / 2, pz);
+        cabinsAndGlassGroup.add(post);
+      }
+    }
+
+    const topFrameBeam = new THREE.Mesh(new THREE.BoxGeometry(tunnelHalfW * 2 + 0.16, 0.12, 0.12), mats.steelDark);
+    topFrameBeam.position.set(0, tunnelH, tunnelEndZ);
+
+    cabinsAndGlassGroup.add(
+      entryCabin,
+      exitCabin,
+      glassLeft,
+      glassRight,
+      glassFrontLeft,
+      glassFrontRight,
+      glassRoof,
+      topFrameBeam
+    );
+
+    registerModule(
+      cabinsAndGlassGroup,
+      {
+        id: 'cabinas-sanitizacion-es',
+        stage: 'Bioseguridad · Cabinas E/S',
+        title: 'Cabinas de Entrada y Salida con Cerramiento de Vidrio',
+        desc: 'Incluye cabina de entrada y cabina de salida con niebla sanitizante, pediluvio al final de cada cabina y cerramiento acristalado conectado a la fachada.',
+        metrics: [
+          ['Cabinas', 'Entrada (izq.) y Salida (der.)'],
+          ['Sanitización', 'Niebla + pediluvio al final'],
+          ['Cerramiento', 'Vidrios unidos a la estructura']
+        ]
+      },
+      0
+    );
+
+    boxColliders.push(
+      { x: -tunnelHalfW, z: tunnelCenterZ, halfW: 0.2, halfD: tunnelLen / 2 },
+      { x: tunnelHalfW, z: tunnelCenterZ, halfW: 0.2, halfD: tunnelLen / 2 }
+    );
+
+    // =========================================================================
+    // RÍO + CILINDROS CONECTADOS POR TUBERÍAS + TUBO RECOLECCIÓN -> PRODUCCIÓN
+    // =========================================================================
+    const riverGroup = new THREE.Group();
+    const riverX = -43.5;
+    const riverW = 12.0;
+    const riverL = 160.0;
+
+    const bankLeft = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.18, riverL), mats.riverBank);
+    bankLeft.position.set(riverX - riverW / 2 - 1.0, 0.05, 0);
+    const bankRight = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.18, riverL), mats.riverBank);
+    bankRight.position.set(riverX + riverW / 2 + 1.0, 0.05, 0);
+    riverGroup.add(bankLeft, bankRight);
+
+    const riverWaterMesh = new THREE.Mesh(new THREE.PlaneGeometry(riverW, riverL), mats.riverWater);
+    riverWaterMesh.rotation.x = -Math.PI / 2;
+    riverWaterMesh.position.set(riverX, 0.04, 0);
+    riverGroup.add(riverWaterMesh);
+
+    for (let i = 0; i < 22; i++) {
+      const zPos = -64 + i * 6.0;
+      const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.45 + (i % 3) * 0.2, 0), mats.rockMat);
+      rock.position.set(riverX + riverW / 2 + 0.3, 0.22, zPos);
+      riverGroup.add(rock);
+    }
+
+    for (let i = 0; i < 18; i++) {
+      const mk = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.025, 0.95), mats.particle);
+      const mx = riverX + ((i % 4) - 1.5) * 2.0;
+      const mz = -48 + i * 5.5;
+      mk.position.set(mx, 0.06, mz);
+      riverGroup.add(mk);
+      riverMarkers.push({ mesh: mk, x: mx, baseZ: mz });
+    }
+
+    const riverPlate = createLabelPlate('RÍO PRINCIPAL', 'Captación aguas arriba · Vertimiento aguas abajo', 2.9, 0.58);
+    riverPlate.position.set(riverX, 2.5, -2.5);
+    riverPlate.rotation.y = Math.PI / 2;
+    riverGroup.add(riverPlate);
+
+    registerModule(riverGroup, {
+      id: 'rio-cauce',
+      stage: 'Cauce del río',
+      title: 'Río Principal — Recolección y Vertimiento',
+      desc: 'Cauce natural desde el cual se capta el agua con rejilla gruesa y desarenador, y hacia el cual se vierte el agua depurada.',
+      metrics: [
+        ['Recolección', 'Toma rejilla + desarenador + filtro'],
+        ['Conducción', 'Hacia producción y tratamiento'],
+        ['Vertimiento', 'Salida de agua depurada al río']
+      ]
+    }, 0);
+
+    const intakeScreenGroup = new THREE.Group();
+    intakeScreenGroup.position.set(-36.5, 0, -12.0);
+    const screenCyl = buildDetailedCylinder(1.25, 1.75, mats.steelDark, true, true);
+    const grateFrame = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.4, 0.2), mats.steelGalv);
+    grateFrame.position.set(-1.15, 0.95, 0);
+    const screenPlate = createLabelPlate('TOMA REJILLA GRUESA', 'Captación directa del río', 2.2, 0.48);
+    screenPlate.position.set(0, 2.55, 0);
+    intakeScreenGroup.add(screenCyl, grateFrame, screenPlate);
+    registerModule(intakeScreenGroup, {
+      id: 'toma-rejilla',
+      stage: '1. Captación río',
+      title: 'Toma con Rejilla Gruesa',
+      desc: 'Retiene ramas, hojas y sólidos gruesos al inicio de la captación desde el río.',
+      metrics: [['Etapa', 'Captación inicial'], ['Filtro', 'Rejilla metálica gruesa'], ['Destino', 'Canal desarenador']]
+    }, 1.5);
+
+    const sandGroup = new THREE.Group();
+    sandGroup.position.set(-32.2, 0, -12.0);
+    const channelTrough = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.95, 1.7), mats.concreteDark);
+    channelTrough.position.set(-0.5, 0.475, 0);
+    const sandDeposit = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.16, 1.35), mats.sandBed);
+    sandDeposit.position.set(-0.5, 0.96, 0);
+    const sandCyl = buildDetailedCylinder(1.2, 1.7, mats.concreteDark, true, true);
+    sandCyl.position.set(2.1, 0, 0);
+    const sandPlate = createLabelPlate('CANAL DESARENADOR', 'Sedimentación de arena y limo', 2.3, 0.48);
+    sandPlate.position.set(0.8, 2.5, 0);
+    sandGroup.add(channelTrough, sandDeposit, sandCyl, sandPlate);
+    registerModule(sandGroup, {
+      id: 'canal-desarenador',
+      stage: '2. Desarenador',
+      title: 'Canal y Cilindro Desarenador',
+      desc: 'Reduce la velocidad del flujo para decantar arena, limo y partículas pesadas.',
+      metrics: [['Partículas', 'Arena, limo y gravilla'], ['Estructura', 'Canal + cilindro sedimentador'], ['Protección', 'Evita abrasión en bombas']]
+    }, 1.8);
+
+    const fineFilterGroup = new THREE.Group();
+    fineFilterGroup.position.set(-27.8, 0, -12.0);
+    const fineCyl = buildDetailedCylinder(1.25, 1.95, mats.steelGalv, true, true);
+    const discStack = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.72, 1.1, 20), mats.pumpBlue);
+    discStack.position.set(0, 1.35, 0);
+    const boosterPump = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.82, 0.95), mats.pumpBlue);
+    boosterPump.position.set(1.75, 0.41, 0);
+    const finePlate = createLabelPlate('FILTRO FINO DISCOS', 'Filtración fina + bombeo a producción', 2.45, 0.48);
+    finePlate.position.set(0.4, 2.75, 0);
+    fineFilterGroup.add(fineCyl, discStack, boosterPump, finePlate);
+    registerModule(fineFilterGroup, {
+      id: 'filtro-fino',
+      stage: '3. Filtración fina y bombeo',
+      title: 'Unidad de Filtración Fina y Bomba',
+      desc: 'Retiene partículas finas y conduce el agua captada directamente hacia la zona de producción/tanques.',
+      metrics: [['Filtración', 'Malla / discos finos'], ['Impulsión', 'Bomba centrífuga'], ['Conducción', 'Tubo directo a producción']]
+    }, 1.7);
+
+    const decantGroup = new THREE.Group();
+    decantGroup.position.set(-34.2, 0, 3.0);
+    const decantCyl = buildDetailedCylinder(1.85, 1.8, mats.tankShell, true, true);
+    const decantWeir = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 1.95, 20), mats.steelGalv);
+    decantWeir.position.set(0, 1.15, 0);
+    const decantPlate = createLabelPlate('TANQUE DECANTADO', 'Clarificación y decantación', 2.25, 0.48);
+    decantPlate.position.set(0, 2.85, 0);
+    decantGroup.add(decantCyl, decantWeir, decantPlate);
+    registerModule(decantGroup, {
+      id: 'tanque-decantado',
+      stage: '4. Decantado',
+      title: 'Cilindro de Decantado',
+      desc: 'Separa sólidos sedimentables por gravedad y envía lodos hacia deshidratación.',
+      metrics: [['Proceso', 'Decantación gravimétrica'], ['Sobrenadante', 'Hacia tratamiento biológico'], ['Lodos', 'Hacia deshidratación']]
+    }, 2.0);
+
+    const bioRiverGroup = new THREE.Group();
+    bioRiverGroup.position.set(-29.2, 0, 3.0);
+    const bioRiverCyl = buildDetailedCylinder(1.65, 2.2, mats.bioShell, true, true);
+    const bioMixer = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 2.5, 12), mats.steelGalv);
+    bioMixer.position.set(0, 1.45, 0);
+    const bioRiverPlate = createLabelPlate('TRATAMIENTO BIOLÓGICO', 'Oxidación biológica de materia', 2.35, 0.48);
+    bioRiverPlate.position.set(0, 3.25, 0);
+    bioRiverGroup.add(bioRiverCyl, bioMixer, bioRiverPlate);
+    registerModule(bioRiverGroup, {
+      id: 'tratamiento-biologico-rio',
+      stage: '5. Tratamiento biológico',
+      title: 'Cilindro de Tratamiento Biológico',
+      desc: 'Degrada materia orgánica y compuestos nitrogenados mediante biomasa microbiana.',
+      metrics: [['Proceso', 'Tratamiento biológico'], ['Siguiente etapa', 'Tratamiento físico-químico'], ['Control', 'Oxígeno y tiempo de retención']]
+    }, 1.85);
+
+    const physChemGroup = new THREE.Group();
+    physChemGroup.position.set(-34.2, 0, 8.8);
+    const physCyl = buildDetailedCylinder(1.85, 1.85, mats.physChemShell, true, true);
+    const coagHead = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.7, 0.65, 16), mats.steelGalv);
+    coagHead.position.set(0, 2.42, 0);
+    const physPlate = createLabelPlate('TRATAMIENTO FÍSICO-QUÍMICO', 'Coagulación, floculación y pulido', 2.55, 0.48);
+    physPlate.position.set(0, 3.1, 0);
+    physChemGroup.add(physCyl, coagHead, physPlate);
+    registerModule(physChemGroup, {
+      id: 'tratamiento-fisico-quimico',
+      stage: '6. Tratamiento físico-químico',
+      title: 'Cilindro de Tratamiento Físico-Químico',
+      desc: 'Acondiciona y pule el agua mediante procesos físico-químicos antes del vertimiento.',
+      metrics: [['Proceso', 'Físico-químico'], ['Objetivo', 'Turbidez, sólidos coloidales y pH'], ['Salida', 'Vertimiento al río']]
+    }, 2.0);
+
+    const sludgeGroup = new THREE.Group();
+    sludgeGroup.position.set(-29.2, 0, 8.8);
+    const sludgeConeCyl = buildDetailedCylinder(1.25, 1.65, mats.steelGalv, true, false);
+    const hopperCone = new THREE.Mesh(new THREE.ConeGeometry(1.22, 0.75, 24), mats.steelDark);
+    hopperCone.rotation.x = Math.PI;
+    hopperCone.position.set(0, 0.65, 0);
+
+    const dryingBed = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.35, 1.45), mats.concreteDark);
+    dryingBed.position.set(0.2, 0.175, 2.35);
+    const driedSludge = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.12, 1.15), mats.sludgeBed);
+    driedSludge.position.set(0.2, 0.39, 2.35);
+
+    const sludgePlate = createLabelPlate('DESHIDRATACIÓN Y SECADO LODOS', 'Espesamiento y lecho de secado', 2.55, 0.48);
+    sludgePlate.position.set(0, 2.85, 0);
+    sludgeGroup.add(sludgeConeCyl, hopperCone, dryingBed, driedSludge, sludgePlate);
+    registerModule(sludgeGroup, {
+      id: 'deshidratacion-lodos',
+      stage: '7. Manejo de lodos',
+      title: 'Deshidratación y Secado de Lodos',
+      desc: 'Concentra y seca los lodos separados para facilitar su manejo seguro y evitar carga al río.',
+      metrics: [['Unidad cilíndrica', 'Deshidratación de lodos'], ['Complemento', 'Lecho de secado de lodos'], ['Resultado', 'Lodo estabilizado / seco']]
+    }, 1.75);
+
+    const dischargeGroup = new THREE.Group();
+    dischargeGroup.position.set(-37.6, 0, 13.4);
+    const outfallHead = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.52, 1.35, 18), mats.steelGalv);
+    outfallHead.rotation.z = Math.PI / 2;
+    outfallHead.position.y = 0.42;
+    const outfallPedestal = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.42, 0.9), mats.concreteDark);
+    outfallPedestal.position.y = 0.21;
+    const outfallPlate = createLabelPlate('VERTIMIENTO AGUA DEPURADA', 'Descarga tratada al mismo río', 2.4, 0.48);
+    outfallPlate.position.set(0, 1.65, 0);
+    dischargeGroup.add(outfallHead, outfallPedestal, outfallPlate);
+    registerModule(dischargeGroup, {
+      id: 'vertimiento-rio',
+      stage: '8. Vertimiento al río',
+      title: 'Vertimiento de Agua Depurada al Mismo Río',
+      desc: 'Descarga el agua ya tratada y depurada de regreso al cauce del mismo río aguas abajo.',
+      metrics: [['Destino', 'Mismo río (aguas abajo)'], ['Calidad', 'Agua depurada'], ['Lodos', 'Retenidos en secado']]
+    }, 1.1);
+
+    // =========================================================================
+    // PASARELAS, 10 TANQUES (ALEVINOS COMO PUNTOS, ENGORDE Y COSECHA CON CARRITO)
+    // =========================================================================
+    function addElevatedStairPlatform(x, topY, z, width, depth, stepsCount = 3, stepDir = 'z+') {
+      const g = new THREE.Group();
+      g.position.set(x, 0, z);
+
+      const deck = new THREE.Mesh(new THREE.BoxGeometry(width, 0.14, depth), mats.steelGalv);
+      deck.position.y = topY;
       deck.castShadow = true;
       deck.receiveShadow = true;
       g.add(deck);
 
-      const legH = y;
-      if (legH > 0.1) {
-        const legGeo = new THREE.BoxGeometry(0.12, legH, 0.12);
-        for (const lx of [-width * 0.44, width * 0.44]) {
-          for (const lz of [-depth * 0.42, depth * 0.42]) {
-            const leg = new THREE.Mesh(legGeo, mats.steelDark);
-            leg.position.set(lx, -legH / 2, lz);
-            leg.castShadow = true;
-            g.add(leg);
-          }
+      const legGeo = new THREE.BoxGeometry(0.12, topY, 0.12);
+      for (const lx of [-width * 0.44, width * 0.44]) {
+        for (const lz of [-depth * 0.42, depth * 0.42]) {
+          const leg = new THREE.Mesh(legGeo, mats.steelDark);
+          leg.position.set(lx, topY / 2, lz);
+          leg.castShadow = true;
+          g.add(leg);
         }
+      }
+
+      const stepDepth = 0.34;
+      for (let s = 0; s < stepsCount; s++) {
+        const h = ((s + 1) / stepsCount) * topY;
+        const stepMesh = new THREE.Mesh(new THREE.BoxGeometry(width * 0.86, 0.09, stepDepth), mats.steelGalv);
+        const offsetFromEdge = depth / 2 + (stepsCount - s) * stepDepth - stepDepth * 0.5;
+        let sz = 0;
+        let sx = 0;
+        if (stepDir === 'z+') sz = offsetFromEdge;
+        else if (stepDir === 'z-') sz = -offsetFromEdge;
+        else if (stepDir === 'x+') sx = offsetFromEdge;
+        else if (stepDir === 'x-') sx = -offsetFromEdge;
+
+        stepMesh.position.set(sx, h - 0.045, sz);
+        stepMesh.castShadow = true;
+        stepMesh.receiveShadow = true;
+        g.add(stepMesh);
       }
 
       scene.add(g);
 
-      const cos = Math.abs(Math.cos(rotY));
-      const sin = Math.abs(Math.sin(rotY));
       platforms.push({
         x,
         z,
-        halfW: (width * cos + depth * sin) * 0.5,
-        halfD: (width * sin + depth * cos) * 0.5,
-        topY: y + 0.06
+        halfW: width * 0.5,
+        halfD: depth * 0.5,
+        topY: topY + 0.07
       });
     }
 
-    // Pasarelas entre los 4 estanques
-    addCatwalk(-7.0, 0.65, -2.2, 1.45, 17.5, 0);
-    addCatwalk(-7.0, 0.65, -2.2, 16.5, 1.35, 0);
+    addElevatedStairPlatform(-7.2, 0.95, -2.5, 1.5, 22.0, 3, 'z+');
+    addElevatedStairPlatform(-11.8, 0.95, 11.2, 2.0, 1.2, 3, 'z+');
+    addElevatedStairPlatform(-2.6, 0.95, 11.2, 2.0, 1.2, 3, 'z+');
 
-    // Trucha arcoíris (tonos grises metálicos)
     function createRainbowTrout(scale = 1) {
       const fish = new THREE.Group();
 
@@ -385,21 +1205,69 @@
       return fish;
     }
 
-    // --- Estanques circulares con nombre en el cilindro y truchas arcoíris ---
-    function createIndustrialTank(label, sublabel, x, z, radius = 2.95, height = 1.65, fishCount = 18) {
+    function createHarvestCart() {
+      const cart = new THREE.Group();
+
+      const tub = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.52, 0.85), mats.cartMat);
+      tub.position.y = 0.52;
+      cart.add(tub);
+
+      const handleBar = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.85, 8), mats.steelDark);
+      handleBar.rotation.x = Math.PI / 2;
+      handleBar.position.set(0.68, 0.82, 0);
+      cart.add(handleBar);
+
+      const wheelGeo = new THREE.CylinderGeometry(0.16, 0.16, 0.08, 12);
+      wheelGeo.rotateZ(Math.PI / 2);
+      for (const wx of [-0.42, 0.42]) {
+        for (const wz of [-0.46, 0.46]) {
+          const wheel = new THREE.Mesh(wheelGeo, mats.steelDark);
+          wheel.position.set(wx, 0.16, wz);
+          cart.add(wheel);
+        }
+      }
+
+      const fishPos = [
+        [-0.22, 0.82, -0.14, 0.25],
+        [0.18, 0.84, 0.12, -0.4],
+        [0.02, 0.89, -0.18, 0.8]
+      ];
+      for (const [fx, fy, fz, ry] of fishPos) {
+        const bigFish = createRainbowTrout(1.45);
+        bigFish.position.set(fx, fy, fz);
+        bigFish.rotation.y = ry;
+        cart.add(bigFish);
+      }
+
+      return cart;
+    }
+
+    function createCultureTank(label, sublabel, x, z, options = {}) {
+      const {
+        radius = 2.35,
+        height = 1.55,
+        fishCount = 16,
+        shellMat = mats.tankShell,
+        isFryTank = false,
+        fishScaleMin = 0.9,
+        fishScaleStep = 0.12,
+        fishSpeedBase = 0.55,
+        hasHarvestCart = false
+      } = options;
+
       const g = new THREE.Group();
       g.position.set(x, 0, z);
 
       const outer = new THREE.Mesh(
         new THREE.CylinderGeometry(radius, radius * 0.97, height, 32, 1, true),
-        mats.tankShell
+        shellMat
       );
       outer.position.y = height / 2;
-      outer.material = mats.tankShell.clone();
+      outer.material = shellMat.clone();
       outer.material.side = THREE.DoubleSide;
       g.add(outer);
 
-      const rim = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.1, 12, 32), mats.tankRim);
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.09, 12, 32), mats.tankRim);
       rim.rotation.x = Math.PI / 2;
       rim.position.y = height;
       g.add(rim);
@@ -411,6 +1279,10 @@
       base.position.y = 0.07;
       g.add(base);
 
+      const centerDrain = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.22, 16), mats.steelDark);
+      centerDrain.position.y = 0.2;
+      g.add(centerDrain);
+
       const waterHeight = height * 0.8;
       const water = new THREE.Mesh(
         new THREE.CylinderGeometry(radius * 0.95, radius * 0.95, waterHeight, 32),
@@ -419,120 +1291,251 @@
       water.position.y = waterHeight / 2 + 0.09;
       g.add(water);
 
-      // Alimentador / aireador central
-      const feeder = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.32, 0.42, 16), mats.steelGalv);
-      feeder.position.y = height + 0.52;
+      const feeder = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.3, 0.38, 16), mats.steelGalv);
+      feeder.position.y = height + 0.48;
       g.add(feeder);
 
-      const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 6.6, 6), mats.steelDark);
-      cable.position.y = height + 3.9;
+      const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 6.8, 6), mats.steelDark);
+      cable.position.y = height + 4.0;
       g.add(cable);
 
-      // Placas con nombre en dos lados del cilindro para leerse desde distintos ángulos
-      const plateFront = createLabelPlate(label, sublabel, 1.85, 0.58);
+      const plateFront = createLabelPlate(label, sublabel, 1.75, 0.52);
       plateFront.position.set(0, height * 0.58, radius + 0.04);
       g.add(plateFront);
 
-      const plateSide = createLabelPlate(label, sublabel, 1.85, 0.58);
-      plateSide.rotation.y = Math.PI / 2;
-      plateSide.position.set(radius + 0.04, height * 0.58, 0);
-      g.add(plateSide);
+      const swimMaxRadius = radius * 0.66;
 
-      const swimMaxRadius = radius * 0.68;
-      for (let i = 0; i < fishCount; i++) {
-        const fish = createRainbowTrout(0.86 + (i % 4) * 0.13);
-        const orbitRadius = 0.65 + ((i * 0.39) % Math.max(0.75, swimMaxRadius - 0.65));
-        const depthY = 0.32 + ((i * 0.24) % Math.max(0.35, waterHeight - 0.55));
-        const angle = (i / fishCount) * Math.PI * 2;
-        const speed = 0.54 + (i % 3) * 0.12;
+      if (isFryTank) {
+        const dotGeo = new THREE.SphereGeometry(0.032, 6, 6);
+        for (let i = 0; i < 48; i++) {
+          const dot = new THREE.Mesh(dotGeo, mats.fryDotMat);
+          const orbitRadius = 0.35 + ((i * 0.17) % Math.max(0.5, swimMaxRadius - 0.35));
+          const depthY = 0.35 + ((i * 0.13) % Math.max(0.3, waterHeight - 0.55));
+          const angle = (i / 48) * Math.PI * 2;
+          const speed = 0.85 + (i % 4) * 0.15;
+          g.add(dot);
+          animatedFryDots.push({
+            mesh: dot,
+            orbitRadius,
+            y: depthY,
+            angle,
+            speed,
+            phase: i * 0.7
+          });
+        }
+      } else {
+        for (let i = 0; i < fishCount; i++) {
+          const fish = createRainbowTrout(fishScaleMin + (i % 4) * fishScaleStep);
+          const orbitRadius = 0.55 + ((i * 0.36) % Math.max(0.65, swimMaxRadius - 0.55));
+          const depthY = 0.32 + ((i * 0.22) % Math.max(0.35, waterHeight - 0.55));
+          const angle = (i / fishCount) * Math.PI * 2;
+          const speed = fishSpeedBase + (i % 3) * 0.12;
 
-        g.add(fish);
-        animatedFish.push({
-          mesh: fish,
-          orbitRadius,
-          y: depthY,
-          angle,
-          speed,
-          wobblePhase: i * 1.1
-        });
+          g.add(fish);
+          animatedFish.push({
+            mesh: fish,
+            orbitRadius,
+            y: depthY,
+            angle,
+            speed,
+            wobblePhase: i * 1.1
+          });
+        }
+      }
+
+      if (hasHarvestCart) {
+        const cart = createHarvestCart();
+        cart.position.set(radius + 1.25, 0, 0.3);
+        g.add(cart);
       }
 
       return g;
     }
 
-    // 4 Estanques en batería (2x2)
     const tanksConfig = [
-      { id: 'tanque-1', title: 'ESTANQUE 1', sub: 'Trucha Arcoíris · Lote A', x: -11.2, z: 2.2 },
-      { id: 'tanque-2', title: 'ESTANQUE 2', sub: 'Trucha Arcoíris · Lote B', x: -2.8, z: 2.2 },
-      { id: 'tanque-3', title: 'ESTANQUE 3', sub: 'Trucha Arcoíris · Lote C', x: -11.2, z: -6.6 },
-      { id: 'tanque-4', title: 'ESTANQUE 4', sub: 'Trucha Arcoíris · Lote D', x: -2.8, z: -6.6 }
+      {
+        id: 'tanque-1',
+        title: 'ALEVINOS 1',
+        sub: 'Alevinos (puntos)',
+        x: -11.8,
+        z: 7.4,
+        stage: '1. Tanque de alevinos · RAS',
+        desc: 'Tanque de alevinos de trucha arcoíris en cardumen de alta densidad.',
+        metrics: [['Etapa', 'Alevinos'], ['Talla', 'Pequeña (puntos)'], ['Circuito', 'RAS 90–99%']],
+        options: { shellMat: mats.fryTankShell, isFryTank: true }
+      },
+      {
+        id: 'tanque-2',
+        title: 'ALEVINOS 2',
+        sub: 'Alevinos (puntos)',
+        x: -2.6,
+        z: 7.4,
+        stage: '1. Tanque de alevinos · RAS',
+        desc: 'Tanque secundario de alevinos con oxigenación continua.',
+        metrics: [['Etapa', 'Alevinos'], ['Talla', 'Pequeña (puntos)'], ['Circuito', 'RAS 90–99%']],
+        options: { shellMat: mats.fryTankShell, isFryTank: true }
+      },
+      {
+        id: 'tanque-3',
+        title: 'ESTANQUE 3',
+        sub: 'Producción · Juveniles',
+        x: -11.8,
+        z: 1.8,
+        stage: '1. Tanque de producción · RAS',
+        desc: 'Tanque de producción en fase de crecimiento activo.',
+        metrics: [['Etapa', 'Producción'], ['Especie', 'Trucha arcoíris'], ['Circuito', 'RAS 90–99%']],
+        options: { fishScaleMin: 0.78, fishScaleStep: 0.08 }
+      },
+      {
+        id: 'tanque-4',
+        title: 'ESTANQUE 4',
+        sub: 'Producción · Juveniles',
+        x: -2.6,
+        z: 1.8,
+        stage: '1. Tanque de producción · RAS',
+        desc: 'Tanque de producción en fase de crecimiento activo.',
+        metrics: [['Etapa', 'Producción'], ['Especie', 'Trucha arcoíris'], ['Circuito', 'RAS 90–99%']],
+        options: { fishScaleMin: 0.78, fishScaleStep: 0.08 }
+      },
+      {
+        id: 'tanque-5',
+        title: 'ESTANQUE 5',
+        sub: 'Producción · Engorde',
+        x: -11.8,
+        z: -3.8,
+        stage: '1. Tanque de engorde · RAS',
+        desc: 'Tanque de engorde con alimentación balanceada.',
+        metrics: [['Etapa', 'Engorde'], ['Especie', 'Trucha arcoíris'], ['Circuito', 'RAS 90–99%']],
+        options: { fishScaleMin: 0.95, fishScaleStep: 0.1 }
+      },
+      {
+        id: 'tanque-6',
+        title: 'ESTANQUE 6',
+        sub: 'Producción · Engorde',
+        x: -2.6,
+        z: -3.8,
+        stage: '1. Tanque de engorde · RAS',
+        desc: 'Tanque de engorde con alimentación balanceada.',
+        metrics: [['Etapa', 'Engorde'], ['Especie', 'Trucha arcoíris'], ['Circuito', 'RAS 90–99%']],
+        options: { fishScaleMin: 0.95, fishScaleStep: 0.1 }
+      },
+      {
+        id: 'tanque-7',
+        title: 'ESTANQUE 7',
+        sub: 'Producción · Engorde',
+        x: -11.8,
+        z: -9.4,
+        stage: '1. Tanque de engorde · RAS',
+        desc: 'Tanque de engorde avanzado previo a cosecha.',
+        metrics: [['Etapa', 'Engorde avanzado'], ['Especie', 'Trucha arcoíris'], ['Circuito', 'RAS 90–99%']],
+        options: { fishScaleMin: 1.05, fishScaleStep: 0.1 }
+      },
+      {
+        id: 'tanque-8',
+        title: 'ESTANQUE 8',
+        sub: 'Producción · Engorde',
+        x: -2.6,
+        z: -9.4,
+        stage: '1. Tanque de engorde · RAS',
+        desc: 'Tanque de engorde avanzado previo a cosecha.',
+        metrics: [['Etapa', 'Engorde avanzado'], ['Especie', 'Trucha arcoíris'], ['Circuito', 'RAS 90–99%']],
+        options: { fishScaleMin: 1.05, fishScaleStep: 0.1 }
+      },
+      {
+        id: 'tanque-9',
+        title: 'COSECHA 9',
+        sub: 'Peces Gordos · Carrito',
+        x: -11.8,
+        z: -15.0,
+        stage: '1. Cosecha peces gordos · RAS',
+        desc: 'Tanque con peces gordos en captura con red y depósito en carrito.',
+        metrics: [['Talla', 'Peces gordos'], ['Captura', 'Red de cosecha'], ['Transporte', 'Carrito de despacho']],
+        options: {
+          shellMat: mats.harvestTankShell,
+          fishScaleMin: 1.32,
+          fishScaleStep: 0.14,
+          hasHarvestCart: true
+        }
+      },
+      {
+        id: 'tanque-10',
+        title: 'COSECHA 10',
+        sub: 'Peces Gordos · Carrito',
+        x: -2.6,
+        z: -15.0,
+        stage: '1. Cosecha peces gordos · RAS',
+        desc: 'Tanque con peces gordos en captura con red y depósito en carrito.',
+        metrics: [['Talla', 'Peces gordos'], ['Captura', 'Red de cosecha'], ['Transporte', 'Carrito de despacho']],
+        options: {
+          shellMat: mats.harvestTankShell,
+          fishScaleMin: 1.32,
+          fishScaleStep: 0.14,
+          hasHarvestCart: true
+        }
+      }
     ];
 
     for (const t of tanksConfig) {
       registerModule(
-        createIndustrialTank(t.title, t.sub, t.x, t.z, 2.95, 1.65, 18),
+        createCultureTank(t.title, t.sub, t.x, t.z, t.options),
         {
           id: t.id,
-          stage: 'Cultivo intensivo · Salmónidos',
+          stage: t.stage,
           title: `${t.title} — Trucha Arcoíris`,
-          desc: 'Estanque circular de engorde de Oncorhynchus mykiss con flujo tangencial, aireación y desagüe central.',
-          metrics: [
-            ['Especie', 'Trucha arcoíris'],
-            ['Temperatura óptima', '13 - 16 °C'],
-            ['Oxígeno disuelto', '8.5 - 9.8 mg/L']
-          ]
+          desc: t.desc,
+          metrics: t.metrics
         },
-        3.1
+        2.5
       );
     }
 
-    // --- Filtro de tambor rotatorio con etiqueta ---
-    const drumGroup = new THREE.Group();
-    drumGroup.position.set(5.4, 0, 3.4);
+    const mechGroup = new THREE.Group();
+    mechGroup.position.set(5.6, 0, 3.8);
 
-    const drumStand = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.85, 1.8), mats.steelDark);
-    drumStand.position.y = 0.425;
-    const drumCylinder = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 2.2, 24), mats.steelGalv);
+    const drumStand = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.85, 1.7), mats.steelDark);
+    drumStand.position.set(-0.6, 0.425, 0);
+    const drumCylinder = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 2.1, 24), mats.steelGalv);
     drumCylinder.rotation.z = Math.PI / 2;
-    drumCylinder.position.set(0, 1.25, 0);
-    const drumMotor = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.4, 0.45), mats.pumpBlue);
-    drumMotor.position.set(-1.35, 1.25, 0.55);
+    drumCylinder.position.set(-0.6, 1.2, 0);
+    const drumMotor = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.38, 0.42), mats.pumpBlue);
+    drumMotor.position.set(-1.75, 1.2, 0.5);
 
-    const drumLabel = createLabelPlate('FILTRO DE TAMBOR', 'Microtamiz 40-60 µm', 1.8, 0.54);
-    drumLabel.position.set(0, 2.25, 0);
-    drumGroup.add(drumStand, drumCylinder, drumMotor, drumLabel);
+    const clarifier = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.45, 1.85, 20), mats.tankShell);
+    clarifier.position.set(1.55, 0.925, 0.3);
+
+    const mechLabel = createLabelPlate('FILTRACIÓN MECÁNICA', 'Tambor + Sedimentador', 2.2, 0.56);
+    mechLabel.position.set(0.3, 2.25, 0.85);
+    mechGroup.add(drumStand, drumCylinder, drumMotor, clarifier, mechLabel);
 
     registerModule(
-      drumGroup,
+      mechGroup,
       {
-        id: 'filtro-tambor',
-        stage: 'Filtración mecánica',
-        title: 'Filtro de Tambor Rotatorio',
-        desc: 'Retiene heces y alimento no consumido de los 4 estanques mediante microtamiz y retrolavado automático.',
+        id: 'filtracion-mecanica',
+        stage: '2. Filtración mecánica',
+        title: 'Remoción de Sólidos (Tambor y Clarificador)',
+        desc: 'Retira heces y alimento no consumido antes del biofiltro para evitar exceso de materia orgánica y obstrucciones.',
         metrics: [
-          ['Tamiz', '40 - 60 micras'],
+          ['Equipos', 'Filtro de tambor + clarificador'],
           ['Sólidos suspendidos', '< 10 mg/L'],
-          ['Caudal tratado', '4 estanques en línea']
+          ['Función', 'Protege biofiltro y UV']
         ]
       },
-      1.95
+      2.1
     );
 
-    // --- Batería de Biofiltros MBBR con etiqueta en cada cilindro ---
     const bioGroup = new THREE.Group();
-    bioGroup.position.set(5.8, 0, -2.0);
+    bioGroup.position.set(6.0, 0, -1.6);
 
     const bioUnits = [
-      { name: 'BIOFILTRO MBBR 1', x: -1.15, z: 0.2 },
-      { name: 'BIOFILTRO MBBR 2', x: 1.15, z: 0.2 },
-      { name: 'BIOFILTRO MBBR 3', x: 0, z: -1.75 }
+      { name: 'BIOFILTRO MBBR 1', x: -1.1, z: 0.2 },
+      { name: 'BIOFILTRO MBBR 2', x: 1.1, z: 0.2 }
     ];
     for (const b of bioUnits) {
       const reactor = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 2.15, 24), mats.bioShell);
       reactor.position.set(b.x, 1.075, b.z);
       const topCap = new THREE.Mesh(new THREE.CylinderGeometry(0.84, 0.84, 0.14, 24), mats.waterIndustrial);
       topCap.position.set(b.x, 2.1, b.z);
-      const lbl = createLabelPlate(b.name, 'Nitrificación', 1.45, 0.44);
+      const lbl = createLabelPlate(b.name, 'Nitrosomonas / Nitrobacter', 1.55, 0.46);
       lbl.position.set(b.x, 1.25, b.z + 0.94);
       bioGroup.add(reactor, topCap, lbl);
     }
@@ -541,60 +1544,92 @@
       bioGroup,
       {
         id: 'biofiltro',
-        stage: 'Tratamiento biológico',
-        title: 'Batería de Biofiltros (MBBR 1–3)',
-        desc: 'Reactores aireados con medios móviles que oxidan el amonio excretado por las truchas hacia nitratos.',
+        stage: '3. Biofiltro (Filtración biológica)',
+        title: 'Biofiltro de Lecho Móvil (MBBR)',
+        desc: 'Bacterias nitrificantes (Nitrosomonas y Nitrobacter) oxidan el amonio tóxico hacia nitritos y luego nitratos.',
         metrics: [
-          ['Ruta biológica', 'NH4+ -> NO2- -> NO3-'],
-          ['Amonio (NH3/NH4+)', '< 0.3 mg/L'],
-          ['Aireación', 'Sopladores + difusores']
+          ['Bacterias clave', 'Nitrosomonas y Nitrobacter'],
+          ['Ruta', 'NH4+ -> NO2- -> NO3-'],
+          ['Configuración', 'Lecho móvil (MBBR)']
         ]
       },
-      2.35
+      2.15
     );
 
-    // --- Columnas verticales de O2 y Desgasificación con nombres en los cilindros ---
-    const oxiGroup = new THREE.Group();
-    oxiGroup.position.set(5.4, 0, -7.8);
+    const aeroGroup = new THREE.Group();
+    aeroGroup.position.set(5.8, 0, -6.2);
 
-    const colTall = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 3.5, 22), mats.steelGalv);
-    colTall.position.set(-0.85, 1.75, 0);
-    const lblO2 = createLabelPlate('CONO / COLUMNA O2', 'Saturación Oxígeno', 1.4, 0.44);
-    lblO2.position.set(-0.85, 2.1, 0.64);
+    const degasCol = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 2.75, 22), mats.steelGalv);
+    degasCol.position.set(-0.9, 1.375, 0);
+    const lblDegas = createLabelPlate('DESGASIFICACIÓN CO2', 'Stripping de CO2', 1.5, 0.46);
+    lblDegas.position.set(-0.9, 1.85, 0.66);
 
-    const colShort = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 2.7, 20), mats.steelGalv);
-    colShort.position.set(0.9, 1.35, 0.25);
-    const lblDeg = createLabelPlate('DESGASIFICADOR', 'Stripping CO2', 1.35, 0.44);
-    lblDeg.position.set(0.9, 1.75, 0.84);
+    const blowerBox = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.85, 0.95), mats.pumpBlue);
+    blowerBox.position.set(0.85, 0.425, 0.1);
+    const o2Tank = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 2.2, 18), mats.steelGalv);
+    o2Tank.position.set(0.85, 1.95, 0.1);
+    const lblAero = createLabelPlate('AIREACIÓN / O2', 'Sopladores y difusores', 1.5, 0.46);
+    lblAero.position.set(0.85, 1.1, 0.62);
 
-    const pump = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.55, 0.55), mats.pumpBlue);
-    pump.position.set(0, 0.275, 1.35);
-    oxiGroup.add(colTall, lblO2, colShort, lblDeg, pump);
+    aeroGroup.add(degasCol, lblDegas, blowerBox, o2Tank, lblAero);
 
     registerModule(
-      oxiGroup,
+      aeroGroup,
       {
-        id: 'oxigenacion-bombas',
-        stage: 'Acondicionamiento e impulso',
-        title: 'Columna de Oxigenación, Desgasificador y Bombas',
-        desc: 'Remueve CO2 disuelto y eleva la saturación de oxígeno para las exigencias metabólicas de la trucha arcoíris.',
+        id: 'aireacion-desgasificacion',
+        stage: '4. Aireación y desgasificación',
+        title: 'Oxigenación (O2 / Sopladores) y Stripping CO2',
+        desc: 'Aporta oxígeno disuelto mediante sopladores y difusores/O2 y remueve el exceso de dióxido de carbono (CO2).',
         metrics: [
-          ['Oxígeno retorno', '98 - 112% sat.'],
-          ['CO2 disuelto', '< 12 mg/L'],
-          ['Impulsión', 'Bomba principal RAS']
+          ['Oxígeno disuelto', '8.5 - 10.5 mg/L'],
+          ['Remoción CO2', 'Torre / difusores stripping'],
+          ['Sistemas', 'Sopladores, difusores y O2']
         ]
       },
       1.95
     );
 
-    // --- Panel de control SCADA con medidores dinámicos en vivo ---
+    const disGroup = new THREE.Group();
+    disGroup.position.set(5.6, 0, -10.8);
+
+    const uvChamber = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 2.2, 20), mats.uvViolet);
+    uvChamber.rotation.z = Math.PI / 2;
+    uvChamber.position.set(0, 1.15, 0);
+
+    const ozoneCol = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 2.4, 20), mats.steelGalv);
+    ozoneCol.position.set(0, 1.2, -1.15);
+
+    const lblDis = createLabelPlate('DESINFECCIÓN UV / OZONO', 'Control patógenos', 1.9, 0.52);
+    lblDis.position.set(0, 2.25, 0.52);
+    disGroup.add(uvChamber, ozoneCol, lblDis);
+
+    registerModule(
+      disGroup,
+      {
+        id: 'desinfeccion',
+        stage: '5. Desinfección',
+        title: 'Desinfección por Luz UV y Ozono',
+        desc: 'Controla patógenos, bacterias y virus mediante radiación ultravioleta (UV), ozono o combinación de ambos.',
+        metrics: [
+          ['Tecnología', 'Luz UV + Ozono'],
+          ['Objetivo', 'Bacterias, virus y patógenos'],
+          ['Ubicación', 'Previo al retorno a cultivo']
+        ]
+      },
+      1.75
+    );
+
     const scadaGroup = new THREE.Group();
-    scadaGroup.position.set(4.8, 0, 8.2);
+    scadaGroup.position.set(5.6, 0, 8.8);
     scadaGroup.rotation.y = -Math.PI / 5;
 
     const cabinet = new THREE.Mesh(new THREE.BoxGeometry(1.75, 2.15, 0.62), mats.steelDark);
     cabinet.position.y = 1.075;
     scadaGroup.add(cabinet);
+
+    const pumpUnit = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.6, 0.65), mats.pumpBlue);
+    pumpUnit.position.set(-1.35, 0.3, 0.2);
+    scadaGroup.add(pumpUnit);
 
     const scadaCanvas = document.createElement('canvas');
     scadaCanvas.width = 512;
@@ -619,13 +1654,13 @@
       ctx.strokeRect(8, 8, 496, 496);
 
       ctx.fillStyle = '#38bdf8';
-      ctx.font = 'bold 26px system-ui, sans-serif';
+      ctx.font = 'bold 24px system-ui, sans-serif';
       ctx.textAlign = 'left';
-      ctx.fillText('PANEL SCADA — PLANTA RAS', 26, 48);
+      ctx.fillText('BOMBEO Y CONTROL RAS (SCADA)', 24, 46);
 
       ctx.fillStyle = '#4ade80';
-      ctx.font = 'bold 18px system-ui, sans-serif';
-      ctx.fillText('● SISTEMA EN OPERACIÓN NORMAL', 26, 78);
+      ctx.font = 'bold 17px system-ui, sans-serif';
+      ctx.fillText('● REUSO: 96.5% | RECAMBIO DIARIO: 3.5%', 24, 76);
 
       const o2Val = (9.2 + Math.sin(t * 1.4) * 0.25).toFixed(2);
       const tempVal = (14.6 + Math.cos(t * 0.9) * 0.15).toFixed(1);
@@ -633,10 +1668,10 @@
       const flowVal = (42.5 + Math.cos(t * 1.6) * 0.8).toFixed(1);
 
       const gauges = [
-        { label: 'OXÍGENO DISUELTO', val: `${o2Val} mg/L`, pct: 0.82, color: '#22d3ee', y: 112 },
-        { label: 'TEMPERATURA AGUA', val: `${tempVal} °C`, pct: 0.58, color: '#38bdf8', y: 204 },
+        { label: 'OXÍGENO DISUELTO', val: `${o2Val} mg/L`, pct: 0.82, color: '#22d3ee', y: 110 },
+        { label: 'TEMPERATURA AGUA', val: `${tempVal} °C`, pct: 0.58, color: '#38bdf8', y: 203 },
         { label: 'pH SISTEMA', val: `${phVal}`, pct: 0.74, color: '#4ade80', y: 296 },
-        { label: 'CAUDAL RECIRCULACIÓN', val: `${flowVal} L/s`, pct: 0.86, color: '#facc15', y: 388 }
+        { label: 'CAUDAL BOMBEO RAS', val: `${flowVal} L/s`, pct: 0.86, color: '#facc15', y: 389 }
       ];
 
       for (const g of gauges) {
@@ -666,22 +1701,21 @@
     registerModule(
       scadaGroup,
       {
-        id: 'panel-control',
-        stage: 'Automatización y telemetría',
-        title: 'Panel de Control SCADA y Medidores',
-        desc: 'Monitorea continuamente oxígeno disuelto, temperatura, pH, nivel de tambor y caudal de bombas con alarmas.',
+        id: 'bombeo-control',
+        stage: '6. Bombeo, tuberías y control',
+        title: 'Bombas de Recirculación y Control SCADA',
+        desc: 'Bombas centrífugas/axiales mantienen el caudal constante con sensores de T°, pH y O2, reutilizando 90–99 % y reponiendo 1–10 % diario.',
         metrics: [
-          ['Oxígeno disuelto', '9.2 mg/L (activo)'],
-          ['Temperatura', '14.6 °C (trucha)'],
-          ['Control automático', 'Válvulas O2 + bombas']
+          ['Reutilización agua', '90 % - 99 %'],
+          ['Recambio diario', '1 % - 10 % (lodos/evap.)'],
+          ['Sensores y control', 'T°, pH, O2 y caudal']
         ]
       },
-      1.35
+      1.45
     );
 
-    // --- Bodega de alimento balanceado ---
     const warehouseGroup = new THREE.Group();
-    warehouseGroup.position.set(14.5, 0, 5.2);
+    warehouseGroup.position.set(15.2, 0, 5.2);
 
     const whWidth = 6.2;
     const whDepth = 7.4;
@@ -702,7 +1736,6 @@
 
     warehouseGroup.add(whBack, whSide1, whSide2, whRoof, whSign);
 
-    // Estibas y sacos apilados dentro de la bodega
     const bagGeo = new THREE.BoxGeometry(0.72, 0.22, 0.46);
     for (const pz of [-2.1, 0, 2.1]) {
       const pallet = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.14, 1.3), mats.palletWood);
@@ -724,102 +1757,284 @@
       warehouseGroup,
       {
         id: 'bodega-alimento',
-        stage: 'Almacenamiento y nutrición',
+        stage: 'Nutrición y logística',
         title: 'Bodega de Alimento Balanceado',
-        desc: 'Área seca y ventilada sobre estibas para almacenar dietas extruidas de alta proteína para trucha arcoíris.',
+        desc: 'Almacenamiento seco sobre estibas para dietas de trucha arcoíris registradas, sin dietas frescas o restos.',
         metrics: [
-          ['Proteína bruta', '42 - 48% (según fase)'],
-          ['Almacenamiento', 'Sobre estibas · Sin humedad'],
-          ['Trazabilidad', 'Lote, calibre y FCR']
+          ['Almacenamiento', 'Sobre estibas ventiladas'],
+          ['Dieta', 'Alimento balanceado registrado'],
+          ['Control', 'Rotación por lote y FCR']
         ]
       },
       0
     );
 
-    // Colisiones con las paredes de la bodega (deja abierto el frente en x = 11.4 para entrar)
     boxColliders.push(
-      { x: 17.6, z: 5.2, halfW: 0.35, halfD: 3.8 },
-      { x: 14.5, z: 1.5, halfW: 3.2, halfD: 0.35 },
-      { x: 14.5, z: 8.9, halfW: 3.2, halfD: 0.35 }
+      { x: 18.3, z: 5.2, halfW: 0.35, halfD: 3.8 },
+      { x: 15.2, z: 1.5, halfW: 3.2, halfD: 0.35 },
+      { x: 15.2, z: 8.9, halfW: 3.2, halfD: 0.35 }
     );
 
-    // --- Trabajadores operando en la planta ---
-    function createOperator(name, role, x, z, rotY = 0, walkRange = 0) {
+    function createArticulatedWorker(name, role, desc, metrics, x, y, z, rotY = 0) {
       const worker = new THREE.Group();
-      worker.position.set(x, 0, z);
+      worker.position.set(x, y, z);
       worker.rotation.y = rotY;
 
-      const legGeo = new THREE.CylinderGeometry(0.09, 0.08, 0.82, 10);
-      const legL = new THREE.Mesh(legGeo, mats.steelDark);
-      legL.position.set(-0.11, 0.41, 0);
-      const legR = new THREE.Mesh(legGeo, mats.steelDark);
-      legR.position.set(0.11, 0.41, 0);
+      const legPivotL = new THREE.Group();
+      legPivotL.position.set(-0.11, 0.82, 0);
+      const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.08, 0.82, 10), mats.steelDark);
+      legL.position.y = -0.41;
+      legPivotL.add(legL);
+
+      const legPivotR = new THREE.Group();
+      legPivotR.position.set(0.11, 0.82, 0);
+      const legR = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.08, 0.82, 10), mats.steelDark);
+      legR.position.y = -0.41;
+      legPivotR.add(legR);
 
       const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.19, 0.62, 12), mats.workerSuit);
-      torso.position.y = 1.12;
-
+      torso.position.y = 1.13;
       const vest = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.205, 0.46, 12), mats.workerVest);
-      vest.position.y = 1.15;
+      vest.position.y = 1.16;
 
       const head = new THREE.Mesh(new THREE.SphereGeometry(0.14, 14, 14), mats.workerSkin);
-      head.position.y = 1.58;
-
+      head.position.y = 1.59;
       const helmet = new THREE.Mesh(
         new THREE.SphereGeometry(0.158, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.55),
         mats.workerHelmet
       );
-      helmet.position.y = 1.61;
+      helmet.position.y = 1.62;
 
-      const armGeo = new THREE.CylinderGeometry(0.065, 0.055, 0.54, 8);
-      const armL = new THREE.Mesh(armGeo, mats.workerSuit);
-      armL.position.set(-0.28, 1.14, 0.08);
-      armL.rotation.x = -0.45;
+      const armPivotL = new THREE.Group();
+      armPivotL.position.set(-0.27, 1.38, 0);
+      const armL = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.052, 0.54, 8), mats.workerSuit);
+      armL.position.y = -0.25;
+      armPivotL.add(armL);
 
-      const armR = new THREE.Mesh(armGeo, mats.workerSuit);
-      armR.position.set(0.28, 1.14, 0.12);
-      armR.rotation.x = -0.65;
+      const armPivotR = new THREE.Group();
+      armPivotR.position.set(0.27, 1.38, 0);
+      const armR = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.052, 0.54, 8), mats.workerSuit);
+      armR.position.y = -0.25;
+      armPivotR.add(armR);
 
-      worker.add(legL, legR, torso, vest, head, helmet, armL, armR);
+      worker.add(legPivotL, legPivotR, torso, vest, head, helmet, armPivotL, armPivotR);
 
       registerModule(
         worker,
         {
           id: `operador-${name.toLowerCase().replace(/\s+/g, '-')}`,
-          stage: 'Operación en planta',
+          stage: 'Operación en escaleras y planta',
           title: `${name} — ${role}`,
-          desc: 'Personal técnico encargado de supervisión diaria, biometrías, control de alimentación y lectura de sensores.',
-          metrics: [
-            ['Turno', 'Operación continua'],
-            ['EPP', 'Casco, chaleco y botas'],
-            ['Función', role]
-          ]
+          desc,
+          metrics
         },
-        0.55
+        0.45
       );
 
-      animatedWorkers.push({
-        group: worker,
-        armL,
-        armR,
-        baseX: x,
-        baseZ: z,
-        baseRotY: rotY,
-        walkRange,
-        phase: Math.random() * Math.PI * 2
-      });
+      return { group: worker, legPivotL, legPivotR, armPivotL, armPivotR };
     }
 
-    createOperator('Operador 1', 'Control SCADA y calidad de agua', 3.5, 8.9, Math.PI * 0.72, 0);
-    createOperator('Operador 2', 'Supervisión de estanques y alimentación', -7.0, 6.2, Math.PI, 2.2);
-    createOperator('Operador 3', 'Logística bodega de alimento', 10.6, 5.2, Math.PI / 2, 0);
+    const sanEntryWorker = createArticulatedWorker(
+      'Operador Cabina Entrada (Ejemplo)',
+      'Ingreso por cabina de niebla y pediluvio',
+      'Entra por la cabina de entrada bajo niebla sanitizante y pasa por el pediluvio final.',
+      [
+        ['Paso 1', 'Ingreso por cabina con niebla'],
+        ['Paso 2', 'Pediluvio final de calzado'],
+        ['Estado', 'Sanitizado para ingreso']
+      ],
+      -2.25,
+      0.08,
+      32.2,
+      Math.PI
+    );
 
-    // 5. Tuberías codificadas por color y flujo animado
+    workerTasks.push({
+      type: 'sanitize-entry',
+      w: sanEntryWorker,
+      x: -2.25
+    });
+
+    const stairWaterTester = createArticulatedWorker(
+      'Operador 1 (Escalera Alevinos 2)',
+      'Medición de O2 y temperatura en agua',
+      'Ubicado en la plataforma con escalera para medir parámetros en el tanque de alevinos.',
+      [
+        ['Puesto', 'Escalera mirador'],
+        ['Equipo', 'Sonda O2 / T° / pH'],
+        ['Lectura', '9.3 mg/L · 14.5 °C']
+      ],
+      -2.6,
+      1.02,
+      11.15,
+      Math.PI
+    );
+
+    const meterDevice = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.22, 0.06), mats.meterBody);
+    meterDevice.position.set(0, -0.48, 0.14);
+    const meterDisplay = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.09), mats.meterScreen);
+    meterDisplay.position.set(0, -0.44, 0.175);
+    stairWaterTester.armPivotL.add(meterDevice, meterDisplay);
+
+    const probeRod = new THREE.Group();
+    const probeCable = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.75, 8), mats.steelDark);
+    probeCable.position.set(0, -0.58, 0.52);
+    probeCable.rotation.x = 0.52;
+    const probeSensor = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.24, 10), mats.probeMetal);
+    probeSensor.position.set(0, -1.28, 0.96);
+    probeRod.add(probeCable, probeSensor);
+    stairWaterTester.armPivotR.add(probeRod);
+
+    workerTasks.push({
+      type: 'probe-water',
+      w: stairWaterTester,
+      phase: 0.4
+    });
+
+    const stairFeeder = createArticulatedWorker(
+      'Operador 2 (Escalera Alevinos 1)',
+      'Alimentación de alevinos',
+      'Dosifica alimento fino para los alevinos desde la escalera elevada.',
+      [
+        ['Puesto', 'Escalera alevinos'],
+        ['Acción', 'Dosificación de pellets'],
+        ['Cardumen', 'Alevinos activos']
+      ],
+      -11.8,
+      1.02,
+      11.15,
+      Math.PI
+    );
+
+    const scoop = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.07, 0.16, 10), mats.steelGalv);
+    scoop.position.set(0, -0.5, 0.16);
+    scoop.rotation.x = Math.PI / 3;
+    stairFeeder.armPivotR.add(scoop);
+
+    const pellets = [];
+    for (let i = 0; i < 6; i++) {
+      const p = new THREE.Mesh(new THREE.SphereGeometry(0.025, 6, 6), mats.pellet);
+      scene.add(p);
+      pellets.push({ mesh: p, offset: i / 6 });
+    }
+
+    workerTasks.push({
+      type: 'feed-tank',
+      w: stairFeeder,
+      pellets,
+      phase: 1.7
+    });
+
+    const catwalkInspector = createArticulatedWorker(
+      'Operador 3 (Pasarela Central)',
+      'Supervisión general de tanques RAS',
+      'Recorre la pasarela elevada entre los tanques para inspeccionar niveles y calidad del agua.',
+      [
+        ['Puesto', 'Pasarela elevada central'],
+        ['Alcance', '10 tanques RAS'],
+        ['Frecuencia', 'Ronda continua']
+      ],
+      -7.2,
+      1.02,
+      -2.5,
+      Math.PI / 2
+    );
+
+    workerTasks.push({
+      type: 'catwalk-patrol',
+      w: catwalkInspector,
+      baseZ: -2.5,
+      rangeZ: 7.5,
+      phase: 0.9
+    });
+
+    const carrier = createArticulatedWorker(
+      'Operador 4 (Logística Alimento)',
+      'Transporte de bultos de alimento',
+      'Traslada sacos de alimento extruido desde la bodega hacia la zona de tanques.',
+      [
+        ['Carga', 'Bulto alimento 25 kg'],
+        ['Ruta', 'Bodega <-> Tanques'],
+        ['EPP', 'Casco y chaleco']
+      ],
+      12.2,
+      0,
+      6.4,
+      -Math.PI / 2
+    );
+
+    const carriedSack = new THREE.Group();
+    const sackBody = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.24, 0.42), mats.feedBag);
+    const sackBand = new THREE.Mesh(new THREE.BoxGeometry(0.57, 0.08, 0.43), mats.feedBagAccent);
+    carriedSack.add(sackBody, sackBand);
+    carriedSack.position.set(0, 1.06, 0.36);
+    carrier.group.add(carriedSack);
+
+    const carrierRoute = [
+      new THREE.Vector3(12.2, 0, 6.4),
+      new THREE.Vector3(8.5, 0, 6.4),
+      new THREE.Vector3(2.0, 0, 6.4),
+      new THREE.Vector3(-2.6, 0, 9.8)
+    ];
+
+    workerTasks.push({
+      type: 'carry-sack',
+      w: carrier,
+      sack: carriedSack,
+      progress: 0,
+      dir: 1,
+      speed: 0.22
+    });
+
+    const netCatcher = createArticulatedWorker(
+      'Operador 5 (Captura con Red)',
+      'Captura peces gordos con red y deposita en carrito',
+      'Usa una red dedicada de cosecha para capturar peces gordos del tanque y depositarlos en el carrito.',
+      [
+        ['Herramienta', 'Red dedicada de cosecha'],
+        ['Objetivo', 'Peces gordos'],
+        ['Destino', 'Carrito de cosecha']
+      ],
+      -0.3,
+      0,
+      -14.6,
+      -Math.PI / 2
+    );
+
+    const netTool = new THREE.Group();
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 1.35, 8), mats.steelDark);
+    pole.rotation.x = Math.PI / 2.6;
+    pole.position.set(0, -0.42, 0.55);
+    const netHoop = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.025, 8, 20), mats.steelGalv);
+    netHoop.rotation.x = Math.PI / 2;
+    netHoop.position.set(0, -0.72, 1.15);
+    const netBag = new THREE.Mesh(new THREE.ConeGeometry(0.31, 0.42, 14, 1, true), mats.netMeshMat);
+    netBag.rotation.x = Math.PI;
+    netBag.position.set(0, -0.92, 1.15);
+    netTool.add(pole, netHoop, netBag);
+    netCatcher.armPivotR.add(netTool);
+
+    const caughtFish = createRainbowTrout(1.38);
+    caughtFish.position.set(0, -0.74, 1.15);
+    caughtFish.rotation.x = 0.25;
+    netTool.add(caughtFish);
+
+    workerTasks.push({
+      type: 'net-catch-cart',
+      w: netCatcher,
+      caughtFish,
+      phase: 0.2
+    });
+
+    // =========================================================================
+    // TUBERÍAS HIDRÁULICAS Y CANALIZACIONES ELÉCTRICAS
+    // =========================================================================
     const flowCurves = [];
     const flowMeshes = [];
 
     function addPipe(points, material, radius = 0.11, animated = true) {
       const curve = new THREE.CatmullRomCurve3(points.map(([x, y, z]) => new THREE.Vector3(x, y, z)));
-      const geo = new THREE.TubeGeometry(curve, 36, radius, 12, false);
+      const geo = new THREE.TubeGeometry(curve, 40, radius, 12, false);
       const mesh = new THREE.Mesh(geo, material);
       mesh.castShadow = true;
       scene.add(mesh);
@@ -832,23 +2047,50 @@
       }
     }
 
-    // Efluente (ámbar): Estanques 1-4 -> Filtro de tambor
-    addPipe([[-8.25, 0.4, 2.2], [-7.0, 0.4, 5.6], [4.1, 0.75, 3.4]], mats.pipeEffluent);
-    addPipe([[0.15, 0.4, 2.2], [2.4, 0.4, 3.4], [4.1, 0.75, 3.4]], mats.pipeEffluent);
-    addPipe([[-8.25, 0.4, -6.6], [-7.0, 0.4, -2.0], [4.1, 0.75, 3.4]], mats.pipeEffluent);
-    addPipe([[0.15, 0.4, -6.6], [2.2, 0.4, -1.5], [4.1, 0.75, 3.4]], mats.pipeEffluent);
+    addPipe([
+      [28.5, 0.75, 35.0],
+      [17.5, 0.35, 29.0],
+      [9.5, 0.35, 17.0],
+      [7.6, 0.35, 8.8]
+    ], mats.electricYellow, 0.095, true);
+    addPipe([
+      [9.5, 0.35, 17.0],
+      [8.0, 0.35, 3.8],
+      [7.4, 0.35, -6.2]
+    ], mats.electricOrange, 0.085, true);
 
-    // Paso intermedio: Tambor -> Biofiltro -> Columnas O2
-    addPipe([[5.6, 0.85, 2.5], [5.8, 0.85, 0.7]], mats.pipeAir);
-    addPipe([[5.8, 0.85, -3.7], [5.4, 0.85, -6.5]], mats.pipeAir);
+    addPipe([[-9.45, 0.4, 1.8], [-7.2, 0.4, 3.8], [4.4, 0.75, 3.8]], mats.pipeEffluent);
+    addPipe([[-0.25, 0.4, 1.8], [2.4, 0.4, 3.8], [4.4, 0.75, 3.8]], mats.pipeEffluent);
+    addPipe([[-9.45, 0.4, -3.8], [-7.2, 0.4, -2.5], [4.4, 0.75, 3.8]], mats.pipeEffluent);
+    addPipe([[-0.25, 0.4, -3.8], [2.4, 0.4, -1.6], [4.4, 0.75, 3.8]], mats.pipeEffluent);
 
-    // Retorno tratado (azul): Columnas O2 -> Estanques 1-4
-    addPipe([[4.5, 1.35, -7.8], [1.4, 1.35, -6.6], [0.15, 1.35, -6.6]], mats.pipeReturn);
-    addPipe([[1.4, 1.35, -6.6], [-7.0, 1.35, -6.6], [-8.25, 1.35, -6.6]], mats.pipeReturn);
-    addPipe([[1.4, 1.35, -6.6], [1.4, 1.35, 2.2], [0.15, 1.35, 2.2]], mats.pipeReturn);
-    addPipe([[1.4, 1.35, 2.2], [-7.0, 1.35, 2.2], [-8.25, 1.35, 2.2]], mats.pipeReturn);
+    addPipe([[5.8, 0.85, 2.9], [6.0, 0.85, 0.7]], mats.pipeTreatment);
+    addPipe([[6.0, 0.85, -3.5], [5.8, 0.85, -5.2]], mats.pipeTreatment);
+    addPipe([[5.8, 0.95, -7.2], [5.6, 0.95, -9.8]], mats.pipeTreatment);
 
-    // 6. Controles WASD + E/C + Cursor libre
+    addPipe([[5.1, 1.35, -10.8], [1.6, 1.35, -3.8], [-0.25, 1.35, -3.8]], mats.pipeReturn);
+    addPipe([[1.6, 1.35, -3.8], [-7.2, 1.35, -3.8], [-9.45, 1.35, -3.8]], mats.pipeReturn);
+    addPipe([[1.6, 1.35, -3.8], [1.6, 1.35, 1.8], [-0.25, 1.35, 1.8]], mats.pipeReturn);
+    addPipe([[1.6, 1.35, 1.8], [-7.2, 1.35, 1.8], [-9.45, 1.35, 1.8]], mats.pipeReturn);
+
+    addPipe([[-38.2, 0.25, -12.0], [-37.2, 0.85, -12.0]], mats.pipeRiver, 0.12);
+    addPipe([[-35.25, 0.95, -12.0], [-34.2, 0.65, -12.0]], mats.pipeRiver, 0.12);
+    addPipe([[-30.1, 0.95, -12.0], [-29.05, 1.05, -12.0]], mats.pipeTreatment, 0.12);
+
+    addPipe([
+      [-26.05, 0.55, -12.0],
+      [-21.5, 0.75, -12.0],
+      [-16.5, 0.75, -9.4],
+      [-14.15, 0.85, -9.4]
+    ], mats.pipeReturn, 0.13);
+
+    addPipe([[-36.05, 1.15, 3.0], [-30.85, 1.25, 3.0]], mats.pipeTreatment, 0.12);
+    addPipe([[-29.2, 1.25, 4.65], [-31.7, 1.2, 6.8], [-34.2, 1.15, 6.95]], mats.pipeTreatment, 0.12);
+    addPipe([[-32.35, 0.65, 3.6], [-30.45, 0.85, 8.4]], mats.pipeSludge, 0.1);
+    addPipe([[-32.35, 0.65, 8.8], [-30.45, 0.75, 8.8]], mats.pipeSludge, 0.1);
+    addPipe([[-29.2, 0.55, 10.05], [-29.0, 0.35, 11.15]], mats.pipeSludge, 0.09);
+    addPipe([[-36.05, 0.95, 8.8], [-37.6, 0.55, 11.2], [-37.6, 0.42, 13.4]], mats.pipeReturn, 0.12);
+
     const keys = Object.create(null);
     window.addEventListener('keydown', (e) => { keys[e.code] = true; });
     window.addEventListener('keyup', (e) => { keys[e.code] = false; });
@@ -884,7 +2126,6 @@
       updateCameraRotation();
     });
 
-    // 7. Raycaster para inspeccionar equipos
     const raycaster = new THREE.Raycaster();
     const pointerNDC = new THREE.Vector2();
     const inspectorEl = document.getElementById('inspector');
@@ -924,14 +2165,8 @@
       }
     });
 
-    let flowRunning = true;
-    document.getElementById('toggle-flow').addEventListener('click', () => {
-      flowRunning = !flowRunning;
-    });
-
-    // 8. Colisiones (círculos + cajas de bodega)
     const PLAYER_RADIUS = 0.52;
-    const BOUNDS = 20.5;
+    const BOUNDS = 95.0;
 
     function resolveCollisions(nextX, nextZ) {
       let x = Math.max(-BOUNDS, Math.min(BOUNDS, nextX));
@@ -966,7 +2201,6 @@
       return { x, z };
     }
 
-    // 9. Bucle principal
     const forward = new THREE.Vector3();
     const right = new THREE.Vector3();
     const moveVec = new THREE.Vector3();
@@ -975,6 +2209,16 @@
     let elapsed = 0;
     let manualHeightOffset = 0;
     let lastScadaDraw = 0;
+
+    function samplePolyline(points, u) {
+      const totalSegs = points.length - 1;
+      const scaled = Math.max(0, Math.min(totalSegs - 1e-5, u * totalSegs));
+      const idx = Math.floor(scaled);
+      const localT = scaled - idx;
+      const pos = new THREE.Vector3().lerpVectors(points[idx], points[idx + 1], localT);
+      const tangent = new THREE.Vector3().subVectors(points[idx + 1], points[idx]).normalize();
+      return { pos, tangent };
+    }
 
     function animate() {
       requestAnimationFrame(animate);
@@ -1004,8 +2248,8 @@
       let platformHeight = 0;
       for (const p of platforms) {
         if (
-          Math.abs(camera.position.x - p.x) <= p.halfW + 0.25 &&
-          Math.abs(camera.position.z - p.z) <= p.halfD + 0.25
+          Math.abs(camera.position.x - p.x) <= p.halfW + 0.35 &&
+          Math.abs(camera.position.z - p.z) <= p.halfD + 0.35
         ) {
           platformHeight = Math.max(platformHeight, p.topY);
         }
@@ -1026,12 +2270,108 @@
         f.mesh.lookAt(nextX, fy, nextZ);
       }
 
-      for (const w of animatedWorkers) {
-        w.armR.rotation.x = -0.65 + Math.sin(elapsed * 2.5 + w.phase) * 0.14;
-        if (w.walkRange > 0) {
-          const offset = Math.sin(elapsed * 0.55 + w.phase) * w.walkRange;
-          w.group.position.x = w.baseX + offset;
-          w.group.rotation.y = Math.cos(elapsed * 0.55 + w.phase) >= 0 ? Math.PI / 2 : -Math.PI / 2;
+      for (const dot of animatedFryDots) {
+        dot.angle += dot.speed * dt;
+        const dx = Math.cos(dot.angle) * dot.orbitRadius;
+        const dz = Math.sin(dot.angle) * dot.orbitRadius;
+        const dy = dot.y + Math.sin(elapsed * 3.2 + dot.phase) * 0.03;
+        dot.mesh.position.set(dx, dy, dz);
+      }
+
+      for (const m of mistPuffs) {
+        const drift = Math.sin(elapsed * 2.4 + m.phase) * 0.14;
+        const rise = ((elapsed * 0.35 + m.phase) % 1.35);
+        m.mesh.position.set(
+          m.baseX + drift,
+          Math.min(2.1, 0.35 + rise),
+          m.baseZ + Math.cos(elapsed * 2.0 + m.phase) * 0.12
+        );
+        const pulse = m.baseScale * (0.85 + Math.sin(elapsed * 3.1 + m.phase) * 0.25);
+        m.mesh.scale.setScalar(pulse);
+      }
+
+      for (const task of workerTasks) {
+        const w = task.w;
+
+        if (task.type === 'sanitize-entry') {
+          const cycle = (elapsed * 0.24) % 1;
+          const zPos = THREE.MathUtils.lerp(32.3, 27.6, cycle);
+          w.group.position.set(task.x, 0.08, zPos);
+          w.group.rotation.y = Math.PI;
+
+          const stride = Math.sin(elapsed * 7.2) * 0.42;
+          w.legPivotL.rotation.x = stride;
+          w.legPivotR.rotation.x = -stride;
+          w.armPivotL.rotation.x = -stride * 0.6;
+          w.armPivotR.rotation.x = stride * 0.6;
+        } else if (task.type === 'carry-sack') {
+          task.progress += task.dir * task.speed * dt;
+          if (task.progress >= 1) {
+            task.progress = 1;
+            task.dir = -1;
+            task.sack.visible = false;
+          } else if (task.progress <= 0) {
+            task.progress = 0;
+            task.dir = 1;
+            task.sack.visible = true;
+          }
+
+          const { pos, tangent } = samplePolyline(carrierRoute, task.progress);
+          w.group.position.set(pos.x, 0, pos.z);
+          const dirSign = task.dir;
+          w.group.rotation.y = Math.atan2(tangent.x * dirSign, tangent.z * dirSign);
+
+          const stride = Math.sin(elapsed * 7.5) * 0.45;
+          w.legPivotL.rotation.x = stride;
+          w.legPivotR.rotation.x = -stride;
+
+          if (task.dir === 1) {
+            w.armPivotL.rotation.x = -1.05;
+            w.armPivotR.rotation.x = -1.05;
+          } else {
+            w.armPivotL.rotation.x = -stride * 0.7;
+            w.armPivotR.rotation.x = stride * 0.7;
+          }
+        } else if (task.type === 'probe-water') {
+          w.armPivotL.rotation.x = -0.85;
+          w.armPivotR.rotation.x = -0.92 + Math.sin(elapsed * 2.1 + task.phase) * 0.15;
+          w.armPivotR.rotation.z = Math.cos(elapsed * 1.4 + task.phase) * 0.08;
+        } else if (task.type === 'feed-tank') {
+          const swing = Math.sin(elapsed * 3.0 + task.phase);
+          w.armPivotR.rotation.x = -0.95 + swing * 0.45;
+          w.armPivotL.rotation.x = -0.45;
+
+          const throwCycle = ((elapsed * 0.8 + task.phase) % 1);
+          for (const p of task.pellets) {
+            const t = (throwCycle + p.offset * 0.25) % 1;
+            p.mesh.position.set(
+              -11.8 + (p.offset - 0.5) * 0.5,
+              2.55 + Math.sin(t * Math.PI) * 0.42 - t * 0.55,
+              10.75 - t * 1.45
+            );
+          }
+        } else if (task.type === 'catwalk-patrol') {
+          const zOffset = Math.sin(elapsed * 0.5 + task.phase) * task.rangeZ;
+          w.group.position.z = task.baseZ + zOffset;
+          const movingFwd = Math.cos(elapsed * 0.5 + task.phase) >= 0;
+          w.group.rotation.y = movingFwd ? 0 : Math.PI;
+          const stride = Math.sin(elapsed * 5.2) * 0.35;
+          w.legPivotL.rotation.x = stride;
+          w.legPivotR.rotation.x = -stride;
+          w.armPivotR.rotation.x = -0.7 + Math.sin(elapsed * 2.2) * 0.15;
+        } else if (task.type === 'net-catch-cart') {
+          const cycle = (Math.sin(elapsed * 1.15 + task.phase) + 1) * 0.5;
+          w.group.position.x = -0.5 + cycle * 1.15;
+          w.group.position.z = -14.7 + Math.cos(elapsed * 1.15 + task.phase) * 0.25;
+          w.group.rotation.y = -Math.PI / 2 + (cycle - 0.5) * 0.45;
+
+          const stride = Math.sin(elapsed * 6.5) * 0.28;
+          w.legPivotL.rotation.x = stride;
+          w.legPivotR.rotation.x = -stride;
+
+          w.armPivotR.rotation.x = -0.95 + Math.sin(elapsed * 2.3 + task.phase) * 0.35;
+          w.armPivotL.rotation.x = -0.65;
+          task.caughtFish.visible = cycle > 0.25 && cycle < 0.85;
         }
       }
 
@@ -1040,12 +2380,13 @@
         drawScadaScreen(elapsed);
       }
 
-      if (flowRunning) {
-        flowPhase = (flowPhase + dt * 0.22) % 1;
-        for (let i = 0; i < flowMeshes.length; i++) {
-          const t = (flowPhase + flowMeshes[i].offset) % 1;
-          flowCurves[i].getPointAt(t, flowMeshes[i].mesh.position);
-        }
+      flowPhase = (flowPhase + dt * 0.22) % 1;
+      for (let i = 0; i < flowMeshes.length; i++) {
+        const t = (flowPhase + flowMeshes[i].offset) % 1;
+        flowCurves[i].getPointAt(t, flowMeshes[i].mesh.position);
+      }
+      for (const rm of riverMarkers) {
+        rm.mesh.position.z = ((rm.baseZ + elapsed * 3.0 + 50) % 100) - 50;
       }
 
       renderer.render(scene, camera);
