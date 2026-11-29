@@ -1518,16 +1518,14 @@
     const BRIDGE_HALF_DEPTH = 0.775;
 
     const tanksConfig = [
-      { id: 'tanque-1', title: 'ALEVINOS 1', sub: '520 Alevinos · RAS', x: -16.5, z: 26.0, stage: '1. Tanque de alevinos · RAS', desc: 'Tanque de alevinos de trucha arcoíris con 520 organismos y pasarela superior con barandas.', metrics: [['Población', '520 alevinos'], ['Alimentación', 'Directa al agua'], ['Pasarela', 'Cruce central con barandas']], options: { shellMat: mats.fryTankShell, isFryTank: true } },
-      { id: 'tanque-2', title: 'ALEVINOS 2', sub: '520 Alevinos · RAS', x: 16.5, z: 26.0, stage: '1. Tanque de alevinos · RAS', desc: 'Tanque secundario de alevinos con 520 organismos y pasarela superior con barandas.', metrics: [['Población', '520 alevinos'], ['Alimentación', 'Directa al agua'], ['Pasarela', 'Cruce central con barandas']], options: { shellMat: mats.fryTankShell, isFryTank: true } },
-      { id: 'tanque-3', title: 'ESTANQUE 3', sub: '520 Juveniles · RAS', x: -16.5, z: 9.0, stage: '1. Tanque de producción · RAS', desc: 'Estanque de crecimiento con 520 truchas arcoíris.', metrics: [['Población', '520 juveniles'], ['Especie', 'Trucha arcoíris'], ['Filtración', 'Conectado a RAS']], options: { fishScaleBase: 0.95 } },
-      { id: 'tanque-4', title: 'ESTANQUE 4', sub: '520 Juveniles · RAS', x: 16.5, z: 9.0, stage: '1. Tanque de producción · RAS', desc: 'Estanque de crecimiento con 520 truchas arcoíris.', metrics: [['Población', '520 juveniles'], ['Especie', 'Trucha arcoíris'], ['Filtración', 'Conectado a RAS']], options: { fishScaleBase: 0.95 } },
-      { id: 'tanque-5', title: 'ESTANQUE 5', sub: '520 Engorde · RAS', x: -16.5, z: -8.0, stage: '1. Tanque de engorde · RAS', desc: 'Estanque de engorde con 520 truchas arcoíris.', metrics: [['Población', '520 engorde'], ['Especie', 'Trucha arcoíris'], ['Filtración', 'Conectado a RAS']], options: { fishScaleBase: 1.15 } },
-      { id: 'tanque-6', title: 'ESTANQUE 6', sub: '520 Engorde · RAS', x: 16.5, z: -8.0, stage: '1. Tanque de engorde · RAS', desc: 'Estanque de engorde con 520 truchas arcoíris.', metrics: [['Población', '520 engorde'], ['Especie', 'Trucha arcoíris'], ['Filtración', 'Conectado a RAS']], options: { fishScaleBase: 1.15 } },
-      { id: 'tanque-7', title: 'ESTANQUE 7', sub: '520 Engorde · RAS', x: -16.5, z: -25.0, stage: '1. Tanque de engorde · RAS', desc: 'Estanque de engorde avanzado con 520 truchas arcoíris.', metrics: [['Población', '520 engorde'], ['Especie', 'Trucha arcoíris'], ['Filtración', 'Conectado a RAS']], options: { fishScaleBase: 1.25 } },
-      { id: 'tanque-8', title: 'ESTANQUE 8', sub: '520 Engorde · RAS', x: 16.5, z: -25.0, stage: '1. Tanque de engorde · RAS', desc: 'Estanque de engorde avanzado con 520 truchas arcoíris.', metrics: [['Población', '520 engorde'], ['Especie', 'Trucha arcoíris'], ['Filtración', 'Conectado a RAS']], options: { fishScaleBase: 1.25 } },
-      { id: 'tanque-9', title: 'COSECHA 9', sub: '520 Truchas · Pasarela Cosecha', x: -16.5, z: -42.0, stage: '1. Cosecha · RAS', desc: 'Estanque de cosecha con pasarela elevada superior.', metrics: [['Población', '520 truchas'], ['Captura', 'Desde pasarela superior'], ['Transporte', 'Carrito de cosecha']], options: { shellMat: mats.harvestTankShell, fishScaleBase: 1.45 } },
-      { id: 'tanque-10', title: 'COSECHA 10', sub: '520 Truchas · Pasarela Cosecha', x: 16.5, z: -42.0, stage: '1. Cosecha · RAS', desc: 'Estanque de cosecha con pasarela elevada superior.', metrics: [['Población', '520 truchas'], ['Captura', 'Desde pasarela superior'], ['Transporte', 'Carrito de cosecha']], options: { shellMat: mats.harvestTankShell, fishScaleBase: 1.45 } }
+      { id: 'tanque-1', title: 'TANQUE 1', sub: '520 Juveniles · RAS', x: -16.5, z: 9.0, stage: '1. Tanque de producción · RAS', desc: 'Tanque 1 de crecimiento con 520 truchas arcoíris.', metrics: [['Población', '520 juveniles'], ['Especie', 'Trucha arcoíris'], ['Filtración', 'Conectado a RAS']], options: { fishScaleBase: 0.95 } },
+      { id: 'tanque-2', title: 'TANQUE 2', sub: '520 Juveniles · RAS', x: 16.5, z: 9.0, stage: '1. Tanque de producción · RAS', desc: 'Tanque 2 de crecimiento con 520 truchas arcoíris.', metrics: [['Población', '520 juveniles'], ['Especie', 'Trucha arcoíris'], ['Filtración', 'Conectado a RAS']], options: { fishScaleBase: 0.95 } },
+      { id: 'tanque-3', title: 'TANQUE 3', sub: '520 Engorde · RAS', x: -16.5, z: -8.0, stage: '1. Tanque de engorde · RAS', desc: 'Tanque 3 de engorde con 520 truchas arcoíris.', metrics: [['Población', '520 engorde'], ['Especie', 'Trucha arcoíris'], ['Filtración', 'Conectado a RAS']], options: { fishScaleBase: 1.15 } },
+      { id: 'tanque-4', title: 'TANQUE 4', sub: '520 Engorde · RAS', x: 16.5, z: -8.0, stage: '1. Tanque de engorde · RAS', desc: 'Tanque 4 de engorde con 520 truchas arcoíris.', metrics: [['Población', '520 engorde'], ['Especie', 'Trucha arcoíris'], ['Filtración', 'Conectado a RAS']], options: { fishScaleBase: 1.15 } },
+      { id: 'tanque-5', title: 'TANQUE 5', sub: '520 Engorde · RAS', x: -16.5, z: -25.0, stage: '1. Tanque de engorde · RAS', desc: 'Tanque 5 de engorde avanzado con 520 truchas arcoíris.', metrics: [['Población', '520 engorde'], ['Especie', 'Trucha arcoíris'], ['Filtración', 'Conectado a RAS']], options: { fishScaleBase: 1.25 } },
+      { id: 'tanque-6', title: 'TANQUE 6', sub: '520 Engorde · RAS', x: 16.5, z: -25.0, stage: '1. Tanque de engorde · RAS', desc: 'Tanque 6 de engorde avanzado con 520 truchas arcoíris.', metrics: [['Población', '520 engorde'], ['Especie', 'Trucha arcoíris'], ['Filtración', 'Conectado a RAS']], options: { fishScaleBase: 1.25 } },
+      { id: 'tanque-7', title: 'TANQUE 7', sub: '520 Truchas · Pasarela Cosecha', x: -16.5, z: -42.0, stage: '1. Cosecha · RAS', desc: 'Tanque 7 de cosecha con pasarela elevada superior.', metrics: [['Población', '520 truchas'], ['Captura', 'Desde pasarela superior'], ['Transporte', 'Carrito de cosecha']], options: { shellMat: mats.harvestTankShell, fishScaleBase: 1.45 } },
+      { id: 'tanque-8', title: 'TANQUE 8', sub: '520 Truchas · Pasarela Cosecha', x: 16.5, z: -42.0, stage: '1. Cosecha · RAS', desc: 'Tanque 8 de cosecha con pasarela elevada superior.', metrics: [['Población', '520 truchas'], ['Captura', 'Desde pasarela superior'], ['Transporte', 'Carrito de cosecha']], options: { shellMat: mats.harvestTankShell, fishScaleBase: 1.45 } }
     ];
 
     function addGuardrailSegment(x1, z1, x2, z2, baseY, railH = 0.95) {
@@ -1870,7 +1868,7 @@
     const intakeHopperBox = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.2, 1.4), mats.steelGalv);
     intakeHopperBox.position.set(RIGHT_X - siloX + 1.1, 0.6, 0);
 
-    const siloSign = createLabelPlate('SILO DE CONCENTRADO', 'Carga desde camión · Dosificación a 10 tanques', 3.4, 0.72);
+    const siloSign = createLabelPlate('SILO DE CONCENTRADO', 'Carga desde camión · Dosificación a 8 tanques', 3.4, 0.72);
     siloSign.position.set(0, siloLegH + 0.9, siloRadius + 0.15);
 
     siloGroup.add(hopper, siloCyl, siloBand, siloRoof, intakeHopperBox, siloSign);
@@ -1884,7 +1882,7 @@
         desc: 'Recibe el concentrado descargado por el camión tolva desde la carretera exterior junto a la pared y lo distribuye automáticamente a los 10 tanques.',
         metrics: [
           ['Recepción', 'Tolva exterior + tubería neumática'],
-          ['Distribución', 'Automática a 10 tanques'],
+          ['Distribución', 'Automática a 8 tanques'],
           ['Capacidad', 'Almacenamiento a granel']
         ]
       },
@@ -2066,7 +2064,7 @@
       ctx.fillStyle = '#38bdf8';
       ctx.font = 'bold 26px system-ui, sans-serif';
       ctx.textAlign = 'left';
-      ctx.fillText('MONITOR DE CONSTANTES POR TANQUE (10 ESTANQUES)', 28, 46);
+      ctx.fillText('MONITOR DE CONSTANTES POR TANQUE (8 ESTANQUES)', 28, 46);
 
       ctx.fillStyle = '#94a3b8';
       ctx.font = 'bold 18px system-ui, sans-serif';
@@ -2127,7 +2125,7 @@
         desc: 'Esquina de oficina compacta (sin colisión con los tanques) con escritorio y pantalla mostrando Temperatura, OD, DBO, pH y Alcalinidad de cada estanque.',
         metrics: [
           ['Parámetros', 'Temp, OD, DBO, pH, Alcalinidad'],
-          ['Cobertura', 'Los 10 tanques en tiempo real'],
+          ['Cobertura', 'Los 8 tanques en tiempo real'],
           ['Mobiliario', 'Escritorio, monitor y pantalla']
         ]
       },
@@ -2171,7 +2169,7 @@
         desc: 'Recibe el agua desde el tanque cilíndrico elevado y los efluentes de todos los tanques para remover sólidos suspendidos.',
         metrics: [
           ['Equipos', 'Filtro de tambor + clarificador'],
-          ['Entradas', 'Tanque elevado + 10 tanques'],
+          ['Entradas', 'Tanque elevado + 8 tanques'],
           ['Salida', 'Hacia biofiltro MBBR']
         ]
       },
@@ -2248,7 +2246,7 @@
     const ozoneCol = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 2.5, 20), mats.steelGalv);
     ozoneCol.position.set(0, 1.25, -1.25);
 
-    const lblDis = createLabelPlate('DESINFECCIÓN UV / OZONO', 'Retorno a todos los tanques', 2.4, 0.58);
+    const lblDis = createLabelPlate('DESINFECCIÓN UV / OZONO', 'Retorno a los 8 tanques', 2.4, 0.58);
     lblDis.position.set(0, 2.45, 0.55);
     disGroup.add(uvChamber, ozoneCol, lblDis);
 
@@ -2259,7 +2257,7 @@
         stage: '5. Desinfección UV / Ozono',
         title: 'Desinfección UV y Ozono',
         desc: 'Desinfecta el agua recirculada y la retorna a todos los tanques.',
-        metrics: [['Tecnología', 'UV + Ozono'], ['Destino', 'Retorno a los 10 tanques'], ['Control', 'Bioseguridad continua']]
+        metrics: [['Tecnología', 'UV + Ozono'], ['Destino', 'Retorno a los 8 tanques'], ['Control', 'Bioseguridad continua']]
       },
       1.9
     );
@@ -2342,7 +2340,7 @@
       'Operador Pasarela Central',
       'Supervisión de estanques desde pasarela superior',
       'Recorre la pasarela central elevada (2.85 m) protegida con barandas y conectada a los puentes sobre cada estanque.',
-      [['Puesto', 'Pasarela central elevada'], ['Alcance', '10 tanques RAS'], ['Frecuencia', 'Ronda continua']],
+      [['Puesto', 'Pasarela central elevada'], ['Alcance', '8 tanques RAS'], ['Frecuencia', 'Ronda continua']],
       0.0,
       WALKWAY_Y + 0.08,
       -8.0,
@@ -2517,7 +2515,7 @@
       [
         [siloX, siloLegH + siloHopperH * 0.4, siloZ],
         [siloX, siloFeedY, siloZ],
-        [0.0, siloFeedY, 26.0]
+        [0.0, siloFeedY, 9.0]
       ],
       mats.pipeFeed,
       0.11,
