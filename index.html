@@ -405,6 +405,11 @@
         roughness: 0.15
       }),
       officeWall: new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.7, metalness: 0.1 }),
+      roomWallMat: new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.65, metalness: 0.12 }),
+      doorWoodMat: new THREE.MeshStandardMaterial({ color: 0x6b4423, roughness: 0.55, metalness: 0.12 }),
+      lockerMat: new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.42, metalness: 0.45 }),
+      medCabinetMat: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3, metalness: 0.25 }),
+      medCrossMat: new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.4, metalness: 0.2 }),
       deskWood: new THREE.MeshStandardMaterial({ color: 0x854d27, roughness: 0.65, metalness: 0.08 }),
       facadeAccent: new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.5, metalness: 0.45 }),
       roofPanel: new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.52, metalness: 0.62, side: THREE.DoubleSide }),
@@ -453,6 +458,7 @@
       }
 
       const texture = new THREE.CanvasTexture(canvas);
+      texture.colorSpace = THREE.SRGBColorSpace;
       const mat = new THREE.MeshStandardMaterial({
         map: texture,
         roughness: 0.35,
@@ -684,7 +690,6 @@
       rightWall.receiveShadow = true;
       scene.add(rightWall);
 
-      // Zócalo inferior oscuro para contraste arquitectónico junto a las paredes acanaladas
       const dadoLeft = new THREE.Mesh(new THREE.BoxGeometry(0.46, 1.35, HALL_D), mats.trussDarkMat);
       dadoLeft.position.set(LEFT_X + 0.04, 0.675, HALL_CENTER_Z);
       const dadoRight = new THREE.Mesh(new THREE.BoxGeometry(0.46, 1.35, HALL_D), mats.trussDarkMat);
@@ -714,7 +719,7 @@
       canopy.position.set(0, doorH + 0.15, FRONT_Z + 1.1);
       canopy.castShadow = true;
 
-      const entrySign = createLabelPlate('PLANTA RAS · TRUCHA ARCOÍRIS', 'Entrada Principal · Bioseguridad', 5.6, 1.35);
+      const entrySign = createLabelPlate('PLANTA RAS · TRUCHA ARCOÍRIS', 'Chocontá · Bioseguridad', 5.6, 1.35);
       entrySign.position.set(0, doorH + 1.65, FRONT_Z + 0.3);
 
       const pillarGeo = new THREE.BoxGeometry(0.35, doorH, 0.35);
@@ -733,7 +738,6 @@
         { x: 0, z: BACK_Z, halfW: HALL_W / 2, halfD: 0.4 }
       );
 
-      // Columnas metálicas + cerchas del techo + tragaluces + luminarias colgantes
       const colGeo = new THREE.BoxGeometry(0.42, wallH, 0.42);
       const roofY = wallH + 0.35;
       const roofHalfSpan = HALL_W / 2 + 0.4;
@@ -756,7 +760,6 @@
 
       scene.add(roofLeft, roofRight, skylightCenter, ridgeBeam);
 
-      // Franjas translúcidas longitudinales en el techo
       for (const sx of [-11.5, 11.5]) {
         const strip = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.12, roofLen - 2), mats.skylightPanel);
         strip.position.set(sx, roofY + 1.15, HALL_CENTER_Z);
@@ -777,7 +780,6 @@
         cR.position.set(RIGHT_X - 0.38, wallH / 2, zPos);
         cR.castShadow = true;
 
-        // Cercha / viga transversal inferior y superior
         const lowerChord = new THREE.Mesh(new THREE.BoxGeometry(HALL_W - 0.4, 0.22, 0.24), mats.trussDarkMat);
         lowerChord.position.set(0, wallH - 0.35, zPos);
 
@@ -786,7 +788,6 @@
 
         scene.add(cL, cR, lowerChord, upperChord);
 
-        // Diagonales de celosía
         for (const side of [-1, 1]) {
           const diag = new THREE.Mesh(new THREE.BoxGeometry(15.5, 0.11, 0.12), mats.trussDarkMat);
           diag.position.set(side * 14.5, wallH + 0.25, zPos);
@@ -794,7 +795,6 @@
           scene.add(diag);
         }
 
-        // Luminarias colgantes en dos filas sobre la nave
         for (const lx of [-11.5, 11.5]) {
           const lampGroup = new THREE.Group();
           lampGroup.position.set(lx, wallH - 0.45, zPos);
@@ -812,6 +812,129 @@
       }
     }
     buildIndustrialShellAndFacade();
+
+    // =========================================================================
+    // CUARTO DE VESTIER, CASILLEROS Y MEDICAMENTOS (FRENTE IZQUIERDO CERCA DE PUERTA)
+    // =========================================================================
+    const roomGroup = new THREE.Group();
+    const roomX = -10.8;
+    const roomZ = FRONT_Z - 4.4;
+    const roomW = 8.2;
+    const roomD = 5.4;
+    const roomH = 3.3;
+    roomGroup.position.set(roomX, 0, roomZ);
+
+    // Muro trasero (hacia el norte de la nave)
+    const rWallBack = new THREE.Mesh(new THREE.BoxGeometry(roomW, roomH, 0.2), mats.roomWallMat);
+    rWallBack.position.set(0, roomH / 2, -roomD / 2);
+
+    // Muro izquierdo (hacia el muro perimetral izquierdo)
+    const rWallLeft = new THREE.Mesh(new THREE.BoxGeometry(0.2, roomH, roomD), mats.roomWallMat);
+    rWallLeft.position.set(-roomW / 2, roomH / 2, 0);
+
+    // Muro frontal completo
+    const rWallFront = new THREE.Mesh(new THREE.BoxGeometry(roomW, roomH, 0.2), mats.roomWallMat);
+    rWallFront.position.set(0, roomH / 2, roomD / 2);
+
+    // Muro derecho (+X) con vano y puerta orientada hacia el trabajador al salir de la cabina
+    const doorOpeningD = 1.65;
+    const doorH = 2.25;
+    const sideBackD = (roomD - doorOpeningD) * 0.5;
+    const sideFrontD = (roomD - doorOpeningD) * 0.5;
+
+    const rWallRightBack = new THREE.Mesh(new THREE.BoxGeometry(0.2, roomH, sideBackD), mats.roomWallMat);
+    rWallRightBack.position.set(roomW / 2, roomH / 2, -roomD / 2 + sideBackD / 2);
+
+    const rWallRightFront = new THREE.Mesh(new THREE.BoxGeometry(0.2, roomH, sideFrontD), mats.roomWallMat);
+    rWallRightFront.position.set(roomW / 2, roomH / 2, roomD / 2 - sideFrontD / 2);
+
+    const rDoorLintel = new THREE.Mesh(new THREE.BoxGeometry(0.2, roomH - doorH, doorOpeningD), mats.roomWallMat);
+    rDoorLintel.position.set(roomW / 2, doorH + (roomH - doorH) / 2, 0);
+
+    const doorLeaf = new THREE.Mesh(new THREE.BoxGeometry(0.08, doorH - 0.06, 1.4), mats.doorWoodMat);
+    doorLeaf.position.set(roomW / 2 + 0.06, (doorH - 0.06) / 2, 0);
+
+    const doorHandle = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, 0.18), mats.steelGalv);
+    doorHandle.position.set(roomW / 2 + 0.13, 1.05, 0.45);
+
+    // Techo del cuarto
+    const rCeiling = new THREE.Mesh(new THREE.BoxGeometry(roomW + 0.16, 0.14, roomD + 0.16), mats.steelGalv);
+    rCeiling.position.set(0, roomH, 0);
+
+    // Casilleros (lockers) para guardar pertenencias de trabajadores
+    for (let i = 0; i < 5; i++) {
+      const locker = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.9, 0.52), mats.lockerMat);
+      locker.position.set(-3.1 + i * 0.65, 0.95, -roomD / 2 + 0.42);
+      const handle = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.14, 0.04), mats.steelGalv);
+      handle.position.set(-2.85 + i * 0.65, 1.0, -roomD / 2 + 0.7);
+      roomGroup.add(locker, handle);
+    }
+
+    // Banca de vestier para cambiarse
+    const benchTop = new THREE.Mesh(new THREE.BoxGeometry(3.1, 0.09, 0.48), mats.deskWood);
+    benchTop.position.set(-1.8, 0.46, -roomD / 2 + 1.45);
+    for (const bx of [-3.1, -0.5]) {
+      const bLeg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.44, 0.44), mats.steelDark);
+      bLeg.position.set(bx, 0.22, -roomD / 2 + 1.45);
+      roomGroup.add(bLeg);
+    }
+
+    // Gabinete de medicamentos veterinarios y sanidad
+    const medCabinet = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.95, 0.54), mats.medCabinetMat);
+    medCabinet.position.set(2.35, 0.975, -roomD / 2 + 0.42);
+    const medCrossV = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.4, 0.04), mats.medCrossMat);
+    medCrossV.position.set(2.35, 1.4, -roomD / 2 + 0.71);
+    const medCrossH = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.1, 0.04), mats.medCrossMat);
+    medCrossH.position.set(2.35, 1.4, -roomD / 2 + 0.71);
+
+    const roomSign = createLabelPlate(
+      'VESTIER, CASILLEROS Y MEDICAMENTOS',
+      'Cambio de ropa · Pertenencias · Medicamentos',
+      3.9,
+      0.66
+    );
+    roomSign.position.set(0, roomH - 0.55, roomD / 2 + 0.14);
+
+    roomGroup.add(
+      rWallBack,
+      rWallLeft,
+      rWallFront,
+      rWallRightBack,
+      rWallRightFront,
+      rDoorLintel,
+      doorLeaf,
+      doorHandle,
+      rCeiling,
+      benchTop,
+      medCabinet,
+      medCrossV,
+      medCrossH,
+      roomSign
+    );
+
+    registerModule(
+      roomGroup,
+      {
+        id: 'cuarto-vestier-medicamentos',
+        stage: 'Bioseguridad y bienestar laboral',
+        title: 'Cuarto de Trabajadores: Vestier, Casilleros y Medicamentos',
+        desc: 'Puerta orientada hacia el lado derecho (+X) hacia el trabajador al salir de la cabina, con casilleros para guardar pertenencias, banca de vestier y gabinete de medicamentos.',
+        metrics: [
+          ['Orientación puerta', 'Derecha (+X) hacia salida de cabina'],
+          ['Personal', '5 casilleros + banca de vestier'],
+          ['Medicamentos', 'Gabinete clínico/veterinario']
+        ]
+      },
+      0
+    );
+
+    boxColliders.push(
+      { x: roomX, z: roomZ - roomD / 2, halfW: roomW / 2, halfD: 0.2 },
+      { x: roomX, z: roomZ + roomD / 2, halfW: roomW / 2, halfD: 0.2 },
+      { x: roomX - roomW / 2, z: roomZ, halfW: 0.2, halfD: roomD / 2 },
+      { x: roomX + roomW / 2, z: roomZ - roomD / 2 + sideBackD / 2, halfW: 0.2, halfD: sideBackD / 2 },
+      { x: roomX + roomW / 2, z: roomZ + roomD / 2 - sideFrontD / 2, halfW: 0.2, halfD: sideFrontD / 2 }
+    );
 
     // =========================================================================
     // SUBESTACIÓN ELÉCTRICA EXTERIOR (CABLES BIEN CONECTADOS)
@@ -1386,7 +1509,7 @@
     }, 1.1);
 
     // =========================================================================
-    // 10 TANQUES 3X MÁS GRANDES (RADIO 7.05) + BARANDAS SIN INTERSECCIONES + PUENTES
+    // 10 TANQUES ORIGINALES (RADIO 7.05) + BARANDAS SIN INTERSECCIONES + PUENTES
     // =========================================================================
     const TANK_RADIUS = 7.05;
     const TANK_HEIGHT = 2.6;
@@ -2304,7 +2427,7 @@
       }
     }
 
-    // Líneas perimetrales elevadas junto a los muros laterales con soportes y válvulas (como en la captura)
+    // Líneas perimetrales elevadas junto a los muros laterales con soportes y válvulas
     for (const side of [-1, 1]) {
       const wallX = side * (RIGHT_X - 1.2);
       addPipe(
